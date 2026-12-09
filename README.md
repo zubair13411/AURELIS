@@ -18,4 +18,4 @@ F1 Score: 87.90%
 
 Our live project: https://aurelis-pfr1.onrender.com
 
-And fortunately, I've been shortlisted for this project, and I got a Distinction Award certification as well as a great scholarship from Veritas AI International High School Hackathon 2026
+I’m also delighted to share that my project was shortlisted for the Veritas AI International High School Hackathon 2026, earning me a Distinction Award certificate and a substantial scholarship in recognition of my work.
