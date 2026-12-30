@@ -173,3 +173,31 @@ def test_resume_preserves_previous_best_checkpoint_when_new_epoch_does_not_impro
     preserved = load_checkpoint(checkpoint_path)
     assert preserved["best_validation_loss"] == -1.0
     assert resumed["metadata"]["checkpoint_sha256"]
+
+
+def test_real_resnet18_onnx_export_checks_dynamic_batch_parity(tmp_path):
+    import onnx
+    import onnxruntime as ort
+    from model import build_model
+    from export_onnx import export_checkpoint_to_onnx
+
+    set_seed(101)
+    model = build_model(num_classes=2, pretrained=False).cpu().eval()
+    checkpoint_path = tmp_path / "synthetic-resnet18.pt"
+    torch.save({
+        "state_dict": model.state_dict(),
+        "architecture": "ResNet-18",
+        "classes": ["NORMAL", "PNEUMONIA"],
+        "image_size": 224,
+        "epoch": 1,
+    }, checkpoint_path)
+    output_path = tmp_path / "synthetic-resnet18.onnx"
+    metadata = export_checkpoint_to_onnx(checkpoint_path, output_path)
+
+    graph = onnx.load(str(output_path))
+    onnx.checker.check_model(graph)
+    session = ort.InferenceSession(str(output_path), providers=["CPUExecutionProvider"])
+    assert output_path.is_file() and output_path.stat().st_size > 1_000_000
+    assert session.get_inputs()[0].shape[0] == "batch_size"
+    assert [item["batch_size"] for item in metadata["parity_checks"]] == [1, 3]
+    assert all(item["passed"] for item in metadata["parity_checks"])
