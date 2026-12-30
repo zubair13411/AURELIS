@@ -96,7 +96,7 @@ jobs:
               raise ValueError("epochs and finetune_epochs must be >=1; batch_size must be >=2")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               for key, value in values.items():
-                  output.write(f"{key}={value}\\n")
+                  output.write(f"{key}={value}" + chr(10))
           PY
 
       - name: Prepare pinned public dataset
@@ -128,7 +128,7 @@ jobs:
 
       - name: Fine-tune ViT encoder and classification head
         env:
-          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
           FINETUNE_EPOCHS: ${{ steps.config.outputs.finetune_epochs }}
           FOUNDATION_BATCH_SIZE: ${{ steps.config.outputs.batch_size }}
         run: |
@@ -144,7 +144,7 @@ jobs:
 
       - name: Export fine-tuned ViT to ONNX and verify runtime parity
         env:
-          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
         run: |
           python export_onnx_vit.py \
             --checkpoint "models/runs/aurelis-vit-${FOUNDATION_METHOD}-finetune-seed42/checkpoints/best_model.pt" \
@@ -154,7 +154,7 @@ jobs:
       - name: Assemble reproducibility package
         if: always()
         env:
-          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
         run: |
           mkdir -p outputs/aurelis-vit-foundation-variant
           cp "models/foundation/aurelis_vit_${FOUNDATION_METHOD}.pt" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
