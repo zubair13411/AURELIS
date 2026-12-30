@@ -15,6 +15,7 @@ from torch.optim import AdamW
 from config import BATCH_SIZE, DATA_DIR, EPOCHS, LEARNING_RATE, MODEL_DIR, NUM_WORKERS, SEED, VAL_FRACTION, WEIGHT_DECAY
 from data import make_loaders
 from model import build_model, load_foundation_encoder
+from foundation_model import dataset_fingerprint
 from training_utils import atomic_json_save, atomic_torch_save, set_seed
 
 def _epoch_pass(model, loader, criterion, device, optimizer=None):
@@ -97,6 +98,10 @@ def run_training(
     class_weights = len(train_targets) / (len(classes) * class_counts.astype(np.float64))
     class_weight_tensor = torch.tensor(class_weights, dtype=torch.float32, device=device)
     criterion = nn.CrossEntropyLoss(weight=class_weight_tensor)
+    train_root = Path(data_dir) / "train"
+    training_paths = [Path(train_subset.dataset.samples[index][0]) for index in train_subset.indices]
+    training_subset_fingerprint = dataset_fingerprint(training_paths, train_root)
+    class_counts_by_name = {name: int(count) for name, count in zip(classes, class_counts)}
     resume_payload = None
     if resume_from is not None:
         from training_utils import load_checkpoint
@@ -147,6 +152,8 @@ def run_training(
                 "pretrained": bool(pretrained), "foundation_metadata": foundation_metadata,
                 "class_weighting": "inverse_frequency_balanced",
                 "class_weights": class_weights.tolist(),
+                "class_counts": class_counts.tolist(),
+                "training_dataset_fingerprint_sha256": training_subset_fingerprint,
                 "optimizer_state_dict": optimizer.state_dict(),
                 "history": history,
             }
@@ -163,6 +170,8 @@ def run_training(
         "foundation_metadata": foundation_metadata, "device": str(device), "class_names": classes,
         "class_weighting": "inverse_frequency_balanced",
         "class_weights": {name: float(weight) for name, weight in zip(classes, class_weights)},
+        "class_counts": class_counts_by_name,
+        "training_dataset_fingerprint_sha256": training_subset_fingerprint,
         "resumed_from": str(resume_from) if resume_from is not None else None,
         "image_size": 224,
     }
@@ -176,6 +185,9 @@ def run_training(
         "foundation_metadata": foundation_metadata,
         "class_weighting": "inverse_frequency_balanced",
         "class_weights": {name: float(weight) for name, weight in zip(classes, class_weights)},
+        "class_counts": class_counts_by_name,
+        "training_dataset_fingerprint_sha256": training_subset_fingerprint,
+        "seed": seed,
         "torch_version": torch.__version__, "numpy_version": np.__version__,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
