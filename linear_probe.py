@@ -97,6 +97,9 @@ def evaluate_linear_probe(
     else:
         encoder = build_model(num_classes=len(classes), pretrained=False)
         foundation_metadata = load_foundation_encoder(encoder, foundation_checkpoint)
+        foundation_metadata["foundation_checkpoint_sha256"] = hashlib.sha256(Path(foundation_checkpoint).read_bytes()).hexdigest()
+        foundation_metadata["foundation_format"] = checkpoint_format
+        foundation_metadata["dataset_fingerprint_sha256"] = foundation_metadata.get("foundation_dataset_fingerprint_sha256")
         encoder.fc = torch.nn.Identity()
         architecture = "ResNet-18"
     encoder.to(device).eval()
