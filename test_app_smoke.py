@@ -11,7 +11,7 @@ def test_streamlit_app_renders_all_five_research_feature_sections():
     assert "AURELIS Foundation Model Lab" in subheaders
     download_buttons = app.get("download_button")
     assert "Download Foundation Model Lab experiment summary (JSON)" in {button.label for button in download_buttons}
-    assert any("not an untouched confirmatory holdout" in warning.value for warning in app.warning)
+    assert any("no longer an untouched confirmatory holdout" in warning.value for warning in app.warning)
     assert "Experimental Model Calibration & Threshold Explorer" in subheaders
     assert "Automated Research Report Generator" in subheaders
     assert "Generate PDF + CSV + JSON report package" in {button.label for button in app.button}
