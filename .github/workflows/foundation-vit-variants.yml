@@ -205,8 +205,7 @@ jobs:
             --data-dir data/chest_xray \
             --output outputs/aurelis-vit-foundation-variant/package-validation.json
 
-      - name: Upload pretraining and evaluation artifacts
-        if: always()
+      - name: Upload validated pretraining and evaluation artifacts
         uses: actions/upload-artifact@v4
         with:
           name: aurelis-vit-foundation-${{ steps.config.outputs.method }}
