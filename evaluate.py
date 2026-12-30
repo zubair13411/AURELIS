@@ -1,6 +1,7 @@
 """Evaluate a trained AURELIS checkpoint on the previously inspected public test split."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -43,6 +44,8 @@ def evaluate_checkpoint(
         "experiment_type": "exploratory_test_split_evaluation",
         "checkpoint": str(checkpoint_path),
         "checkpoint_epoch": checkpoint.get("epoch"),
+        "checkpoint_sha256": hashlib.sha256(Path(checkpoint_path).read_bytes()).hexdigest() if Path(checkpoint_path).is_file() else None,
+        "source_foundation_checkpoint_sha256": (checkpoint.get("foundation_metadata") or {}).get("foundation_checkpoint_sha256"),
         "class_order": classes,
         "test_images": len(truth),
         "metrics": {key: value for key, value in results.items() if key != "classification_report"},
