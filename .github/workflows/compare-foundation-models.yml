@@ -11,13 +11,17 @@ on:
         description: Successful DINO package-validation workflow run ID
         required: true
         type: string
+  push:
+    branches: [main]
+    paths:
+      - "training/foundation-comparison-trigger.json"
 
 permissions:
   contents: read
   actions: read
 
 concurrency:
-  group: aurelis-foundation-compare-${{ github.event.inputs.mae_run_id }}-${{ github.event.inputs.dino_run_id }}
+  group: aurelis-foundation-compare-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -28,6 +32,34 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Resolve comparison source runs
+        id: config
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MAE_RUN_ID: ${{ github.event.inputs.mae_run_id || '' }}
+          INPUT_DINO_RUN_ID: ${{ github.event.inputs.dino_run_id || '' }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          if os.environ["EVENT_NAME"] == "push":
+              config_path = Path("training/foundation-comparison-trigger.json")
+              config = json.loads(config_path.read_text(encoding="utf-8"))
+          else:
+              config = {
+                  "mae_run_id": os.environ.get("INPUT_MAE_RUN_ID", ""),
+                  "dino_run_id": os.environ.get("INPUT_DINO_RUN_ID", ""),
+              }
+
+          mae = str(config.get("mae_run_id", "")).strip()
+          dino = str(config.get("dino_run_id", "")).strip()
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"mae_run_id={mae}" + chr(10))
+              output.write(f"dino_run_id={dino}" + chr(10))
+          PY
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -35,8 +67,8 @@ jobs:
 
       - name: Validate source run IDs
         env:
-          MAE_RUN_ID: ${{ github.event.inputs.mae_run_id }}
-          DINO_RUN_ID: ${{ github.event.inputs.dino_run_id }}
+          MAE_RUN_ID: ${{ steps.config.outputs.mae_run_id }}
+          DINO_RUN_ID: ${{ steps.config.outputs.dino_run_id }}
         run: |
           python - <<'PY'
           import os
@@ -56,7 +88,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: aurelis-vit-foundation-mae
-          run-id: ${{ github.event.inputs.mae_run_id }}
+          run-id: ${{ steps.config.outputs.mae_run_id }}
           github-token: ${{ github.token }}
           path: mae-artifact
 
@@ -64,25 +96,38 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: aurelis-vit-foundation-dino
-          run-id: ${{ github.event.inputs.dino_run_id }}
+          run-id: ${{ steps.config.outputs.dino_run_id }}
           github-token: ${{ github.token }}
           path: dino-artifact
 
-      - name: Require successful package validation from both source runs
+      - name: Require strict package validation from both source runs
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
 
+          required_true = (
+              "training_dataset_verified_against_prepared_images",
+              "probe_checkpoint_provenance_verified",
+              "finetuning_foundation_provenance_verified",
+              "onnx_source_classifier_sha256_verified",
+              "onnx_graph_and_dynamic_batch_verified",
+              "onnx_batch_1_and_3_parity_passed",
+          )
           for method in ("mae", "dino"):
               path = Path(f"{method}-artifact/package-validation.json")
               if not path.is_file():
                   raise FileNotFoundError(f"Missing validated package report: {path}")
               report = json.loads(path.read_text(encoding="utf-8"))
+              if report.get("format") != "aurelis-foundation-package-validation-v2":
+                  raise ValueError(f"{method.upper()} package was not validated by strict validator v2.")
               if report.get("validated") is not True or report.get("method") != method:
                   raise ValueError(f"{method.upper()} source package was not validated.")
-              if report.get("clinical_validation") is not False:
-                  raise ValueError(f"{method.upper()} package has an invalid clinical status.")
+              if report.get("clinical_validation") is not False or report.get("research_only") is not True:
+                  raise ValueError(f"{method.upper()} package has invalid research/clinical status.")
+              missing = [key for key in required_true if report.get(key) is not True]
+              if missing:
+                  raise ValueError(f"{method.upper()} package is missing strict checks: {missing}")
           PY
 
       - name: Compare frozen encoders using validation metrics only
