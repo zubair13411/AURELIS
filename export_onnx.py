@@ -84,7 +84,7 @@ def export_checkpoint_to_onnx(
             "resize": [IMAGE_SIZE, IMAGE_SIZE], "color_mode": "RGB", "scale": "divide_by_255",
             "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225],
         },
-        "dynamic_batch": True, "opset_version": 17, "checkpoint": str(checkpoint_path),
+        "dynamic_batch": True, "onnx_graph_valid": True, "runtime": "ONNX Runtime CPUExecutionProvider", "opset_version": 17, "checkpoint": str(checkpoint_path),
         "checkpoint_sha256": hashlib.sha256(Path(checkpoint_path).read_bytes()).hexdigest(),
         "checkpoint_epoch": checkpoint.get("epoch"), "onnx_sha256": digest,
         "parity_checks": parity_results, "exported_at": datetime.now(timezone.utc).isoformat(),
