@@ -85,7 +85,18 @@ def run_training(
     if foundation_checkpoint is not None:
         foundation_metadata = load_foundation_encoder(model, foundation_checkpoint)
     optimizer = AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
-    criterion = nn.CrossEntropyLoss()
+    # Balance the training objective against the observed training-split class
+    # frequencies. Validation and untouched test labels never contribute here.
+    train_subset = train_dl.dataset
+    train_targets = np.asarray(train_subset.dataset.targets, dtype=np.int64)[
+        np.asarray(train_subset.indices, dtype=np.int64)
+    ]
+    class_counts = np.bincount(train_targets, minlength=len(classes))
+    if np.any(class_counts == 0):
+        raise ValueError("Every class must be represented in the training subset.")
+    class_weights = len(train_targets) / (len(classes) * class_counts.astype(np.float64))
+    class_weight_tensor = torch.tensor(class_weights, dtype=torch.float32, device=device)
+    criterion = nn.CrossEntropyLoss(weight=class_weight_tensor)
     resume_payload = None
     if resume_from is not None:
         from training_utils import load_checkpoint
@@ -134,6 +145,8 @@ def run_training(
                 "classes": classes, "image_size": 224, "epoch": epoch,
                 "best_validation_loss": best_val_loss, "seed": seed,
                 "pretrained": bool(pretrained), "foundation_metadata": foundation_metadata,
+                "class_weighting": "inverse_frequency_balanced",
+                "class_weights": class_weights.tolist(),
                 "optimizer_state_dict": optimizer.state_dict(),
                 "history": history,
             }
@@ -148,6 +161,8 @@ def run_training(
         "seed": seed, "validation_fraction": val_fraction, "num_workers": num_workers,
         "pretrained": bool(pretrained), "foundation_checkpoint": str(foundation_checkpoint) if foundation_checkpoint else None,
         "foundation_metadata": foundation_metadata, "device": str(device), "class_names": classes,
+        "class_weighting": "inverse_frequency_balanced",
+        "class_weights": {name: float(weight) for name, weight in zip(classes, class_weights)},
         "resumed_from": str(resume_from) if resume_from is not None else None,
         "image_size": 224,
     }
@@ -159,6 +174,8 @@ def run_training(
         "test_images_available": len(test_dl.dataset), "elapsed_seconds": elapsed,
         "resumed_from": str(resume_from) if resume_from is not None else None,
         "foundation_metadata": foundation_metadata,
+        "class_weighting": "inverse_frequency_balanced",
+        "class_weights": {name: float(weight) for name, weight in zip(classes, class_weights)},
         "torch_version": torch.__version__, "numpy_version": np.__version__,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
