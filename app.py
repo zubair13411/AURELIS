@@ -111,6 +111,7 @@ with st.expander("Additional Vision Transformer research tracks — MAE and DINO
     )
     st.markdown(
         "[Open the reproducible MAE/DINO training workflow](https://github.com/zubair13411/AURELIS/actions/workflows/foundation-vit-variants.yml)"
+        "[Open the MAE/DINO comparison workflow](https://github.com/zubair13411/AURELIS/actions/workflows/compare-foundation-models.yml)"
     )
 
 st.divider()

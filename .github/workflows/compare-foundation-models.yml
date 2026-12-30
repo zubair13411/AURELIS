@@ -17,7 +17,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: aurelis-foundation-compare-\${{ github.event.inputs.mae_run_id }}-\${{ github.event.inputs.dino_run_id }}
+  group: aurelis-foundation-compare-${{ github.event.inputs.mae_run_id }}-${{ github.event.inputs.dino_run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -35,8 +35,8 @@ jobs:
 
       - name: Validate source run IDs
         env:
-          MAE_RUN_ID: \${{ github.event.inputs.mae_run_id }}
-          DINO_RUN_ID: \${{ github.event.inputs.dino_run_id }}
+          MAE_RUN_ID: ${{ github.event.inputs.mae_run_id }}
+          DINO_RUN_ID: ${{ github.event.inputs.dino_run_id }}
         run: |
           python - <<'PY'
           import os
@@ -56,16 +56,16 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: aurelis-vit-foundation-mae
-          run-id: \${{ github.event.inputs.mae_run_id }}
-          github-token: \${{ github.token }}
+          run-id: ${{ github.event.inputs.mae_run_id }}
+          github-token: ${{ github.token }}
           path: mae-artifact
 
       - name: Download validated DINO experiment package
         uses: actions/download-artifact@v4
         with:
           name: aurelis-vit-foundation-dino
-          run-id: \${{ github.event.inputs.dino_run_id }}
-          github-token: \${{ github.token }}
+          run-id: ${{ github.event.inputs.dino_run_id }}
+          github-token: ${{ github.token }}
           path: dino-artifact
 
       - name: Require successful package validation from both source runs
