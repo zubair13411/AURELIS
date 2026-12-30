@@ -263,7 +263,7 @@ def run_vit_finetuning(
         "class_weights": class_weights.tolist(),
         "training_dataset_fingerprint_sha256": fingerprint,
         "validation_metrics": val_metrics,
-        "untouched_test_metrics": test_metrics,
+        "test_split_metrics": test_metrics,
         "history": history,
         "elapsed_seconds": time.perf_counter() - started,
         "protocol": (
@@ -273,6 +273,7 @@ def run_vit_finetuning(
             "validation loss. The test split is evaluated once after checkpoint selection."
         ),
         "research_only": True,
+        "test_split_is_untouched_confirmatory_holdout": False,
         "clinical_validation": False,
     }
     metadata["checkpoint_sha256"] = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()

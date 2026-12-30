@@ -73,7 +73,7 @@ def test_vit_finetuning_initializes_from_foundation_encoder(
     assert metadata["experiment_type"] == "supervised_vit_foundation_finetuning"
     assert metadata["foundation"]["foundation_format"] == checkpoint_format
     assert metadata["training_images"] == 6
-    assert metadata["untouched_test_metrics"]["images"] == 4
+    assert metadata["test_split_metrics"]["images"] == 4
     assert metadata["best_epoch"] == 1
     checkpoint = torch.load(
         result["checkpoint_path"], map_location="cpu", weights_only=False

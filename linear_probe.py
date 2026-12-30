@@ -129,15 +129,18 @@ def evaluate_linear_probe(
         "training_images": int(len(train_y)),
         "foundation": foundation_metadata,
         "validation_metrics": _metrics(probe, val_x, val_y),
-        "untouched_test_metrics": _metrics(probe, test_x, test_y),
+        "test_split_metrics": _metrics(probe, test_x, test_y),
         "knn_validation_metrics": _metrics(knn, val_x, val_y),
-        "knn_untouched_test_metrics": _metrics(knn, test_x, test_y),
+        "knn_test_split_metrics": _metrics(knn, test_x, test_y),
         "protocol": (
             "The encoder is frozen. The logistic probe is fitted only on the internal "
-            "training split. Validation and untouched test splits are evaluation-only; "
-            "test results must not be used for model or hyperparameter selection."
+            "training split. Validation and test splits are evaluation-only. The public "
+            "test split was inspected in earlier AURELIS experiments, so it is not an "
+            "untouched confirmatory holdout; these metrics are exploratory only. "
+            "Test results must not be used for model or hyperparameter selection."
         ),
         "created_at": datetime.now(timezone.utc).isoformat(),
+        "test_split_is_untouched_confirmatory_holdout": False,
         "research_only": True,
     }
     if output_path is None:

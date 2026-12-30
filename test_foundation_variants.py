@@ -130,4 +130,4 @@ def test_linear_probe_loads_vit_foundation_checkpoint(tmp_path):
     assert result["architecture"] == "Configurable Vision Transformer"
     assert result["feature_dimension"] == 24
     assert result["foundation"]["foundation_format"] == "aurelis-vit-mae-v1"
-    assert result["untouched_test_metrics"]["images"] == 4
+    assert result["test_split_metrics"]["images"] == 4

@@ -41,8 +41,8 @@ def test_linear_probe_fits_only_training_embeddings_and_reports_test_metrics(tmp
     assert result["feature_dimension"] == 512
     assert result["training_images"] == 6
     assert result["validation_metrics"]["images"] == 2
-    assert result["untouched_test_metrics"]["images"] == 4
+    assert result["test_split_metrics"]["images"] == 4
     assert result["knn_validation_metrics"]["images"] == 2
-    assert result["knn_untouched_test_metrics"]["images"] == 4
+    assert result["knn_test_split_metrics"]["images"] == 4
     assert "fitted only on the internal training split" in result["protocol"]
     assert output.is_file()
