@@ -1,4 +1,4 @@
-"""Evaluate a trained AURELIS checkpoint on the untouched test split."""
+"""Evaluate a trained AURELIS checkpoint on the previously inspected public test split."""
 from __future__ import annotations
 import argparse
 import json
@@ -40,15 +40,23 @@ def evaluate_checkpoint(
         results["average_precision"] = None
     results["balanced_accuracy"] = float((results["recall_pneumonia"] + results["specificity"]) / 2)
     output = {
-        "experiment_type": "independent_test_evaluation",
+        "experiment_type": "exploratory_test_split_evaluation",
         "checkpoint": str(checkpoint_path),
         "checkpoint_epoch": checkpoint.get("epoch"),
         "class_order": classes,
         "test_images": len(truth),
         "metrics": {key: value for key, value in results.items() if key != "classification_report"},
         "classification_report": results["classification_report"],
+        "test_split_is_untouched_confirmatory_holdout": False,
+        "research_only": True,
+        "clinical_validation": False,
+        "protocol": (
+            "The public test split was inspected in earlier AURELIS experiments and is not an "
+            "untouched confirmatory holdout. This evaluation is exploratory only; test metrics "
+            "must not be used for model or hyperparameter selection."
+        ),
         "created_at": datetime.now(timezone.utc).isoformat(),
-        "warning": "Research benchmark only; not clinical validation.",
+        "warning": "Research benchmark only; exploratory test metrics are not clinical validation.",
     }
     if output_path is None:
         output_path = Path("outputs") / f"evaluation_{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}.json"
@@ -56,7 +64,7 @@ def evaluate_checkpoint(
     return output
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate an AURELIS checkpoint on the untouched test split.")
+    parser = argparse.ArgumentParser(description="Evaluate an AURELIS checkpoint on the previously inspected public test split.")
     parser.add_argument("--checkpoint", type=Path, required=True)
     parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
     parser.add_argument("--batch-size", type=int, default=32)
