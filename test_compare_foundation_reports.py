@@ -15,7 +15,7 @@ def _report(path, method, balanced_accuracy, *, seed=42, validation_images=120):
                 "feature_dimension": 192,
                 "training_images": 4400,
                 "seed": seed,
-                "foundation": {"foundation_method": method},
+                "foundation": {"foundation_method": method, "dataset_fingerprint_sha256": "a" * 64},
                 "validation_metrics": {
                     "images": validation_images,
                     "balanced_accuracy": balanced_accuracy,
@@ -86,3 +86,16 @@ def test_compare_foundation_reports_requires_two_methods(tmp_path):
     _report(mae, "MAE", 0.78)
     with pytest.raises(ValueError, match="At least two"):
         compare_foundation_reports([mae])
+
+
+def test_compare_foundation_reports_rejects_different_training_dataset_fingerprints(tmp_path):
+    mae = tmp_path / "mae.json"
+    dino = tmp_path / "dino.json"
+    _report(mae, "MAE", 0.78)
+    _report(dino, "DINO-inspired", 0.82)
+    report = json.loads(dino.read_text(encoding="utf-8"))
+    report["foundation"]["dataset_fingerprint_sha256"] = "b" * 64
+    dino.write_text(json.dumps(report), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="not directly comparable"):
+        compare_foundation_reports([mae, dino])

@@ -49,6 +49,12 @@ def compare_foundation_reports(report_paths: Sequence[str | Path]) -> dict:
         method = str(foundation.get("foundation_method") or foundation.get("foundation_format") or "").strip()
         if not method:
             raise ValueError(f"Foundation method is missing in {path}.")
+        dataset_fingerprint = (
+            foundation.get("dataset_fingerprint_sha256")
+            or foundation.get("foundation_dataset_fingerprint_sha256")
+        )
+        if not isinstance(dataset_fingerprint, str) or len(dataset_fingerprint) != 64:
+            raise ValueError(f"Training-dataset SHA-256 fingerprint is missing in {path}.")
         if method in seen_methods:
             raise ValueError(f"Duplicate foundation method in comparison: {method}.")
         seen_methods.add(method)
@@ -76,7 +82,7 @@ def compare_foundation_reports(report_paths: Sequence[str | Path]) -> dict:
         if knn_validation.get("images") != validation_images:
             raise ValueError(f"Linear and k-NN validation split sizes differ in {path}.")
 
-        comparison_key = (seed, training_images, validation_images, tuple(class_order))
+        comparison_key = (dataset_fingerprint, seed, training_images, validation_images, tuple(class_order))
         if reference is None:
             reference = comparison_key
         elif comparison_key != reference:
@@ -106,6 +112,7 @@ def compare_foundation_reports(report_paths: Sequence[str | Path]) -> dict:
             "feature_dimension": report.get("feature_dimension"),
             "training_images": training_images,
             "validation_images": validation_images,
+            "training_dataset_fingerprint_sha256": dataset_fingerprint,
             "linear_validation_balanced_accuracy": balanced,
             "linear_validation_accuracy": accuracy,
             "linear_validation_roc_auc": auc,
@@ -136,10 +143,11 @@ def compare_foundation_reports(report_paths: Sequence[str | Path]) -> dict:
         ],
         "test_metrics_used_for_selection": False,
         "comparison_protocol": {
-            "seed": reference[0],
-            "training_images": reference[1],
-            "validation_images": reference[2],
-            "class_order": list(reference[3]),
+            "training_dataset_fingerprint_sha256": reference[0],
+            "seed": reference[1],
+            "training_images": reference[2],
+            "validation_images": reference[3],
+            "class_order": list(reference[4]),
         },
         "results": rows,
         "research_only": True,
