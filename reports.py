@@ -104,8 +104,12 @@ def report_to_csv(report: Mapping[str, Any]) -> bytes:
     for index, record in enumerate(report.get("records", []), start=1):
         for _, field, value in _flatten(f"record_{index}", record):
             writer.writerow({"section": f"record_{index}", "field": field, "value": _csv_safe(value)})
-    writer.writerow({"section": "metadata", "field": "source", "value": _csv_safe(report.get("source", ""))})
-    writer.writerow({"section": "metadata", "field": "generated_at", "value": report.get("generated_at", "")})
+    for metadata_field in ("report_schema_version", "project", "title", "experiment_type", "source", "generated_at", "disclaimer"):
+        writer.writerow({
+            "section": "metadata",
+            "field": metadata_field,
+            "value": _csv_safe(report.get(metadata_field, "")),
+        })
     writer.writerow({"section": "metadata", "field": "disclaimer", "value": report.get("disclaimer", "")})
     return output.getvalue().encode("utf-8-sig")
 
