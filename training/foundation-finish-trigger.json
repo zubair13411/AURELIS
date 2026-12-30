@@ -1,0 +1,10 @@
+{
+  "system": "AURELIS Foundation Model Lab",
+  "phase": "finish-from-verified-simclr-checkpoint",
+  "source_run_id": 52774357658,
+  "checkpoint_sha256": "49fb35c03b07cf6d79ced901f16f70ad05f7913e250f524a442ce0f68b26a448",
+  "requires_linear_probe": true,
+  "requires_supervised_finetuning": true,
+  "requires_untouched_test_evaluation": true,
+  "requires_onnx_parity": true
+}
