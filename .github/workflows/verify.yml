@@ -32,6 +32,7 @@ jobs:
       - name: Validate command-line entry points
         run: |
           python train.py --help
+          python foundation_model.py --help
           python evaluate.py --help
           python export_onnx.py --help
           python prepare_dataset.py --help
