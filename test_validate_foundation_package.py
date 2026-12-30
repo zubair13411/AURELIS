@@ -4,6 +4,7 @@ import json
 import pytest
 import torch
 
+from foundation_model import UnlabelledImageFolder, dataset_fingerprint
 from validate_foundation_package import validate_foundation_package
 
 
@@ -12,20 +13,27 @@ def _write_json(path, data):
     path.write_text(json.dumps(data), encoding="utf-8")
 
 
-def _make_package(root):
+def _make_package(root, data_dir):
+    for label in (\"NORMAL\", \"PNEUMONIA\"):
+        folder = data_dir / \"train\" / label
+        folder.mkdir(parents=True, exist_ok=True)
+        for index in range(2):
+            (folder / f\"{index}.jpg\").write_bytes(f\"{label}-{index}\".encode())
+    dataset = UnlabelledImageFolder(data_dir / \"train\")
+    fingerprint = dataset_fingerprint(dataset.paths, dataset.root)
     method = "mae"
     foundation = root / "aurelis_vit_mae.pt"
     torch.save(
         {
             "format": "aurelis-vit-mae-v1",
             "encoder_state_dict": {"weight": torch.ones(1)},
-            "dataset_fingerprint_sha256": "a" * 64,
+            "dataset_fingerprint_sha256": fingerprint,
             "training_history": [{"epoch": 1, "masked_reconstruction_loss": 0.25}],
         },
         foundation,
     )
     foundation_digest = hashlib.sha256(foundation.read_bytes()).hexdigest()
-    _write_json(root / "aurelis_vit_mae_metadata.json", {"checkpoint_sha256": foundation_digest})
+    _write_json(root / "aurelis_vit_mae_metadata.json", {"checkpoint_sha256": foundation_digest, "images_available": 4})
 
     _write_json(
         root / "aurelis_vit_mae_linear_probe.json",
@@ -63,28 +71,31 @@ def _make_package(root):
             "parity": {"1": {"passed": True}, "3": {"passed": True}},
         },
     )
-    _write_json(root / "dataset_metadata.json", {"dataset": "public pinned set"})
+    _write_json(root / "dataset_metadata.json", {"dataset": "public pinned set", "counts": {"train": {"NORMAL": 2, "PNEUMONIA": 2}}})
 
 
 def test_validate_foundation_package_accepts_matching_provenance_and_parity(tmp_path):
-    _make_package(tmp_path)
-    result = validate_foundation_package(tmp_path, "mae")
+    data_dir = tmp_path / "dataset"
+    _make_package(tmp_path, data_dir)
+    result = validate_foundation_package(tmp_path, "mae", data_dir=data_dir)
     assert result["validated"] is True
     assert result["probe_protocol_valid"] is True
     assert result["finetuning_protocol_valid"] is True
     assert result["onnx_batch_1_and_3_parity_passed"] is True
     assert result["clinical_validation"] is False
+    assert result["training_dataset_verified_against_prepared_images"] is True
+    assert result["training_images_available"] == 4
 
 
 def test_validate_foundation_package_rejects_hash_mismatch(tmp_path):
-    _make_package(tmp_path)
+    _make_package(tmp_path, tmp_path / "dataset")
     _write_json(tmp_path / "aurelis_vit_mae_metadata.json", {"checkpoint_sha256": "0" * 64})
     with pytest.raises(ValueError, match="SHA-256"):
         validate_foundation_package(tmp_path, "mae")
 
 
 def test_validate_foundation_package_rejects_untouched_test_claim(tmp_path):
-    _make_package(tmp_path)
+    _make_package(tmp_path, tmp_path / "dataset")
     path = tmp_path / "aurelis_vit_mae_linear_probe.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     data["test_split_is_untouched_confirmatory_holdout"] = True
@@ -94,10 +105,19 @@ def test_validate_foundation_package_rejects_untouched_test_claim(tmp_path):
 
 
 def test_validate_foundation_package_rejects_missing_onnx_batch_parity(tmp_path):
-    _make_package(tmp_path)
+    _make_package(tmp_path, tmp_path / "dataset")
     path = tmp_path / "aurelis_vit_mae_finetuned.metadata.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     data["parity"]["3"]["passed"] = False
     _write_json(path, data)
     with pytest.raises(ValueError, match="batch-1 and batch-3"):
         validate_foundation_package(tmp_path, "mae")
+
+
+def test_validate_foundation_package_rejects_training_data_fingerprint_mismatch(tmp_path):
+    data_dir = tmp_path / "dataset"
+    _make_package(tmp_path, data_dir)
+    image_path = data_dir / "train" / "NORMAL" / "0.jpg"
+    image_path.write_bytes(b"modified-after-pretraining")
+    with pytest.raises(ValueError, match="fingerprint does not match"):
+        validate_foundation_package(tmp_path, "mae", data_dir=data_dir)

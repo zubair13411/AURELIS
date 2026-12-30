@@ -9,6 +9,7 @@ from pathlib import Path
 
 import torch
 
+from foundation_model import UnlabelledImageFolder, dataset_fingerprint
 from training_utils import atomic_json_save
 
 
@@ -21,7 +22,9 @@ def _load_json(path: Path) -> dict:
     return value
 
 
-def validate_foundation_package(package_dir: str | Path, method: str) -> dict:
+def validate_foundation_package(
+    package_dir: str | Path, method: str, *, data_dir: str | Path | None = None
+) -> dict:
     root = Path(package_dir)
     method = str(method).lower()
     if method not in {"mae", "dino"}:
@@ -66,6 +69,21 @@ def validate_foundation_package(package_dir: str | Path, method: str) -> dict:
     fingerprint = checkpoint.get("dataset_fingerprint_sha256")
     if not isinstance(fingerprint, str) or len(fingerprint) != 64:
         raise ValueError("Foundation checkpoint has invalid training-data fingerprint.")
+    training_dataset_verified = False
+    training_image_count = int(foundation_metadata.get("images_available", 0))
+    if data_dir is not None:
+        train_root = Path(data_dir) / "train"
+        training_dataset = UnlabelledImageFolder(train_root)
+        current_fingerprint = dataset_fingerprint(training_dataset.paths, train_root)
+        if current_fingerprint != fingerprint:
+            raise ValueError("Foundation checkpoint training-data fingerprint does not match the prepared dataset.")
+        dataset_counts = dataset_metadata.get("counts", {}).get("train", {})
+        metadata_count = sum(int(value) for value in dataset_counts.values())
+        if metadata_count != len(training_dataset):
+            raise ValueError("Dataset metadata class counts do not match the prepared training image folder.")
+        if training_image_count != len(training_dataset):
+            raise ValueError("Foundation pretraining image count does not match the prepared training split.")
+        training_dataset_verified = True
     history = checkpoint.get("training_history")
     if not isinstance(history, list) or not history:
         raise ValueError("Foundation checkpoint has no pretraining history.")
@@ -121,6 +139,8 @@ def validate_foundation_package(package_dir: str | Path, method: str) -> dict:
         "validated": True,
         "foundation_checkpoint_sha256": foundation_digest,
         "training_dataset_fingerprint_sha256": fingerprint,
+        "training_dataset_verified_against_prepared_images": training_dataset_verified,
+        "training_images_available": training_image_count,
         "pretraining_epochs": len(history),
         "probe_protocol_valid": True,
         "training_embedding_diagnostics_present": True,
@@ -146,9 +166,10 @@ def main():
     )
     parser.add_argument("--package-dir", type=Path, required=True)
     parser.add_argument("--method", choices=("mae", "dino"), required=True)
+    parser.add_argument("--data-dir", type=Path, default=None)
     parser.add_argument("--output", type=Path, default=Path("package-validation.json"))
     args = parser.parse_args()
-    report = validate_foundation_package(args.package_dir, args.method)
+    report = validate_foundation_package(args.package_dir, args.method, data_dir=args.data_dir)
     atomic_json_save(report, args.output)
     print(json.dumps(report, indent=2))
 
