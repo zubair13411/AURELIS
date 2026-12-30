@@ -71,7 +71,7 @@ The frozen-encoder linear probe's test metrics were 80.13% accuracy, 74.19% bala
 
 The second run exported a dynamic-batch ONNX model. ONNX graph validation and PyTorch/ONNX logit parity passed for batch sizes 1 and 3, with maximum absolute errors of 8.34e-7 and 1.91e-6 respectively (tolerance 1e-4). The final GitHub Actions artifact ZIP was independently downloaded and its SHA-256 digest verified as `eb7aba50f7d0063833c9a4aaa6264c473086de5753bcbebeea14630e1877ca06`. The artifact contains the SimCLR checkpoint, fine-tuned checkpoint, ONNX model, metadata, training history, linear-probe metrics and test-evaluation JSON.
 
-The complete automated test workflow passed **97 tests**, including MAE/DINO pretraining, MAE/DINO linear probing, ViT fine-tuning, exact training-data fingerprint checks, reproducibility-package validation, and ONNX parity tests. All checked CLI entry points completed their help/argument validation. The foundation completion workflow passed all 13 pipeline steps. These results validate the implemented research pipeline and artifact reproducibility checks; they do not constitute clinical validation, external generalization, or deployment approval.
+The complete automated test workflow passed **100 tests**, including MAE/DINO pretraining, MAE/DINO linear probing, ViT fine-tuning, exact training-data fingerprint checks, reproducibility-package validation, and ONNX parity tests. All checked CLI entry points completed their help/argument validation. The foundation completion workflow passed all 13 pipeline steps. These results validate the implemented research pipeline and artifact reproducibility checks; they do not constitute clinical validation, external generalization, or deployment approval.
 
 Run self-supervised pretraining:
 
