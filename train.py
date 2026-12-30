@@ -53,6 +53,7 @@ def run_training(
     pretrained: bool = True, run_id: str | None = None,
     model_factory: Callable[[], nn.Module] | None = None,
     device_override: str | None = None, resume_from: str | Path | None = None,
+    foundation_checkpoint: str | Path | None = None,
 ) -> dict:
     """Train, select best validation-loss checkpoint, and save reproducible metadata."""
     if epochs < 1 or batch_size < 1:
@@ -68,12 +69,24 @@ def run_training(
         data_dir=data_dir, batch_size=batch_size, val_fraction=val_fraction,
         seed=seed, num_workers=num_workers,
     )
-    model = (model_factory or (lambda: build_model(num_classes=len(classes), pretrained=pretrained)))().to(device)
+    if resume_from is not None and foundation_checkpoint is not None:
+        raise ValueError("Resume and foundation initialization are mutually exclusive.")
+    if foundation_checkpoint is not None and model_factory is not None:
+        raise ValueError("foundation_checkpoint cannot be combined with a custom model_factory.")
+    model = (
+        model_factory()
+        if model_factory is not None
+        else build_model(
+            num_classes=len(classes),
+            pretrained=(pretrained and foundation_checkpoint is None),
+        )
+    ).to(device)
+    foundation_metadata = None
+    if foundation_checkpoint is not None:
+        foundation_metadata = load_foundation_encoder(model, foundation_checkpoint)
     optimizer = AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     criterion = nn.CrossEntropyLoss()
     resume_payload = None
-    if resume_from is not None and foundation_checkpoint is not None:
-        raise ValueError("Resume and foundation initialization are mutually exclusive.")
     if resume_from is not None:
         from training_utils import load_checkpoint
         resume_payload = load_checkpoint(resume_from, map_location=device)
@@ -120,7 +133,8 @@ def run_training(
                 "state_dict": model.state_dict(), "architecture": "ResNet-18",
                 "classes": classes, "image_size": 224, "epoch": epoch,
                 "best_validation_loss": best_val_loss, "seed": seed,
-                "pretrained": bool(pretrained), "optimizer_state_dict": optimizer.state_dict(),
+                "pretrained": bool(pretrained), "foundation_metadata": foundation_metadata,
+                "optimizer_state_dict": optimizer.state_dict(),
                 "history": history,
             }
             atomic_torch_save(checkpoint, checkpoint_dir / "best_model.pt")
@@ -132,7 +146,8 @@ def run_training(
         "run_id": run_id, "data_dir": str(Path(data_dir)), "epochs_requested": epochs,
         "batch_size": batch_size, "learning_rate": learning_rate, "weight_decay": weight_decay,
         "seed": seed, "validation_fraction": val_fraction, "num_workers": num_workers,
-        "pretrained": bool(pretrained), "device": str(device), "class_names": classes,
+        "pretrained": bool(pretrained), "foundation_checkpoint": str(foundation_checkpoint) if foundation_checkpoint else None,
+        "foundation_metadata": foundation_metadata, "device": str(device), "class_names": classes,
         "resumed_from": str(resume_from) if resume_from is not None else None,
         "image_size": 224,
     }
@@ -165,6 +180,8 @@ def main() -> None:
     parser.add_argument("--num-workers", type=int, default=NUM_WORKERS)
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--resume-from", type=Path, default=None)
+    parser.add_argument("--foundation-checkpoint", type=Path, default=None,
+                        help="Initialize the ResNet-18 encoder from a self-supervised AURELIS foundation checkpoint.")
     parser.add_argument("--pretrained", action=argparse.BooleanOptionalAction, default=True)
     args = parser.parse_args()
     result = run_training(**vars(args))
