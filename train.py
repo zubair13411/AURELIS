@@ -158,6 +158,7 @@ def run_training(
         "train_images": len(train_dl.dataset), "validation_images": len(val_dl.dataset),
         "test_images_available": len(test_dl.dataset), "elapsed_seconds": elapsed,
         "resumed_from": str(resume_from) if resume_from is not None else None,
+        "foundation_metadata": foundation_metadata,
         "torch_version": torch.__version__, "numpy_version": np.__version__,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
