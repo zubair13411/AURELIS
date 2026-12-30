@@ -72,6 +72,8 @@ def run_training(
     optimizer = AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     criterion = nn.CrossEntropyLoss()
     resume_payload = None
+    if resume_from is not None and foundation_checkpoint is not None:
+        raise ValueError("Resume and foundation initialization are mutually exclusive.")
     if resume_from is not None:
         from training_utils import load_checkpoint
         resume_payload = load_checkpoint(resume_from, map_location=device)
