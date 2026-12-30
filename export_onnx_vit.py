@@ -12,8 +12,8 @@ import onnx
 import onnxruntime as ort
 import torch
 
+from foundation_variants import FoundationViTEncoder
 from train_vit import ViTBinaryClassifier
-from train_vit import _load_foundation_encoder
 from training_utils import atomic_json_save
 
 
@@ -36,7 +36,6 @@ def export_vit_onnx(
     classes = payload.get("classes")
     if not isinstance(classes, list) or len(classes) < 2:
         raise ValueError("ViT classifier checkpoint has invalid class metadata.")
-    from foundation_variants import FoundationViTEncoder
     encoder_config = payload.get("encoder_config")
     state = payload.get("model_state_dict")
     if not isinstance(encoder_config, dict) or not isinstance(state, dict):
@@ -64,6 +63,7 @@ def export_vit_onnx(
         dynamic_axes={"images": {0: "batch"}, "logits": {0: "batch"}},
         opset_version=17,
         do_constant_folding=True,
+        dynamo=False,
     )
     onnx_model = onnx.load(str(output_path))
     onnx.checker.check_model(onnx_model)
