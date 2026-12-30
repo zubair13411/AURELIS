@@ -75,6 +75,7 @@ def _make_package(root):
     torch.save({
         "architecture": "ResNet-18",
         "classes": list(CLASS_NAMES),
+        "epoch": 1,
         "seed": 42,
         "class_weighting": "inverse_frequency_balanced",
         "class_counts": counts.tolist(),
@@ -100,7 +101,7 @@ def _make_package(root):
         "architecture": "ResNet-18",
         "classes": list(CLASS_NAMES),
         "best_epoch": 1,
-        "best_validation_loss": 0.5,
+        "best_validation_loss": 0.4,
         "checkpoint_sha256": classifier_sha,
         "train_images": len(train_dl.dataset),
         "validation_images": len(val_dl.dataset),
