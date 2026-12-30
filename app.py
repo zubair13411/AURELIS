@@ -98,7 +98,7 @@ with st.expander("Additional Vision Transformer research tracks — MAE and DINO
     st.markdown(
         "- **MAE-style ViT:** masked image-patch reconstruction for self-supervised representation learning.\n"
         "- **DINO-inspired ViT:** student/EMA-teacher cross-view self-distillation.\n"
-        "- **Embedding evaluation:** training-only logistic linear probe and distance-weighted k-NN probe.\n"
+        "- **Embedding evaluation:** training-only logistic linear probe and distance-weighted k-NN probe, plus effective-rank and class-geometry diagnostics.\n"
         "- **Transfer learning:** supervised ViT fine-tuning with training-subset class weights, internal validation checkpoint selection, and a separate test evaluation.\n"
         "- **Deployment artifact checks:** dynamic-batch ONNX export and CPU Runtime parity tests."
     )
