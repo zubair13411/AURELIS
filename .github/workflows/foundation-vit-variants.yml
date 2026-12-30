@@ -26,12 +26,16 @@ on:
         required: true
         default: "10"
         type: string
+  push:
+    branches: [main]
+    paths:
+      - "training/vit-foundation-trigger.json"
 
 permissions:
   contents: read
 
 concurrency:
-  group: aurelis-vit-foundation-${{ github.event.inputs.method || 'mae' }}
+  group: aurelis-vit-foundation-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -56,14 +60,53 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-training.txt
 
+      - name: Resolve training configuration
+        id: config
+        env:
+          DISPATCH_METHOD: ${{ github.event.inputs.method || '' }}
+          DISPATCH_EPOCHS: ${{ github.event.inputs.epochs || '' }}
+          DISPATCH_BATCH_SIZE: ${{ github.event.inputs.batch_size || '' }}
+          DISPATCH_FINETUNE_EPOCHS: ${{ github.event.inputs.finetune_epochs || '' }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          if os.environ["GITHUB_EVENT_NAME"] == "push":
+              config = json.loads(Path("training/vit-foundation-trigger.json").read_text(encoding="utf-8"))
+          else:
+              config = {
+                  "method": os.environ.get("DISPATCH_METHOD") or "mae",
+                  "epochs": os.environ.get("DISPATCH_EPOCHS") or "5",
+                  "batch_size": os.environ.get("DISPATCH_BATCH_SIZE") or "32",
+                  "finetune_epochs": os.environ.get("DISPATCH_FINETUNE_EPOCHS") or "10",
+              }
+
+          method = str(config.get("method", "mae")).lower()
+          if method not in {"mae", "dino"}:
+              raise ValueError("method must be mae or dino")
+          values = {
+              "method": method,
+              "epochs": int(config.get("epochs", 5)),
+              "batch_size": int(config.get("batch_size", 32)),
+              "finetune_epochs": int(config.get("finetune_epochs", 10)),
+          }
+          if values["epochs"] < 1 or values["finetune_epochs"] < 1 or values["batch_size"] < 2:
+              raise ValueError("epochs and finetune_epochs must be >=1; batch_size must be >=2")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              for key, value in values.items():
+                  output.write(f"{key}={value}\\n")
+          PY
+
       - name: Prepare pinned public dataset
         run: python prepare_dataset.py --output data/chest_xray
 
       - name: Run selected ViT self-supervised pretraining
         env:
-          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
-          FOUNDATION_EPOCHS: ${{ github.event.inputs.epochs || '5' }}
-          FOUNDATION_BATCH_SIZE: ${{ github.event.inputs.batch_size || '32' }}
+          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
+          FOUNDATION_EPOCHS: ${{ steps.config.outputs.epochs }}
+          FOUNDATION_BATCH_SIZE: ${{ steps.config.outputs.batch_size }}
         run: |
           python foundation_variants.py \
             --method "$FOUNDATION_METHOD" \
@@ -75,7 +118,7 @@ jobs:
 
       - name: Evaluate frozen embeddings with training-only linear and k-NN probes
         env:
-          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
         run: |
           python linear_probe.py \
             --foundation-checkpoint "models/foundation/aurelis_vit_${FOUNDATION_METHOD}.pt" \
@@ -86,8 +129,8 @@ jobs:
       - name: Fine-tune ViT encoder and classification head
         env:
           FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
-          FINETUNE_EPOCHS: ${{ github.event.inputs.finetune_epochs || '10' }}
-          FOUNDATION_BATCH_SIZE: ${{ github.event.inputs.batch_size || '32' }}
+          FINETUNE_EPOCHS: ${{ steps.config.outputs.finetune_epochs }}
+          FOUNDATION_BATCH_SIZE: ${{ steps.config.outputs.batch_size }}
         run: |
           python train_vit.py \
             --foundation-checkpoint "models/foundation/aurelis_vit_${FOUNDATION_METHOD}.pt" \
@@ -126,7 +169,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: aurelis-vit-foundation-${{ github.event.inputs.method || 'mae' }}
+          name: aurelis-vit-foundation-${{ steps.config.outputs.method }}
           path: outputs/aurelis-vit-foundation-variant/
           if-no-files-found: warn
           retention-days: 30
