@@ -1,0 +1,99 @@
+name: AURELIS ViT foundation variants
+
+on:
+  workflow_dispatch:
+    inputs:
+      method:
+        description: Self-supervised representation-learning method
+        required: true
+        default: mae
+        type: choice
+        options:
+          - mae
+          - dino
+      epochs:
+        description: Number of full-dataset pretraining epochs
+        required: true
+        default: "5"
+        type: string
+      batch_size:
+        description: Training batch size
+        required: true
+        default: "32"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurelis-vit-foundation-${{ github.event.inputs.method || 'mae' }}
+  cancel-in-progress: false
+
+jobs:
+  pretrain-and-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install CPU-only PyTorch
+        run: python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-training.txt
+
+      - name: Prepare pinned public dataset
+        run: python prepare_dataset.py --output data/chest_xray
+
+      - name: Run selected ViT self-supervised pretraining
+        env:
+          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+          FOUNDATION_EPOCHS: ${{ github.event.inputs.epochs || '5' }}
+          FOUNDATION_BATCH_SIZE: ${{ github.event.inputs.batch_size || '32' }}
+        run: |
+          python foundation_variants.py \
+            --method "$FOUNDATION_METHOD" \
+            --data-dir data/chest_xray \
+            --output-dir models/foundation \
+            --epochs "$FOUNDATION_EPOCHS" \
+            --batch-size "$FOUNDATION_BATCH_SIZE" \
+            --seed 42
+
+      - name: Evaluate frozen embeddings with training-only linear probe
+        env:
+          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+        run: |
+          python linear_probe.py \
+            --foundation-checkpoint "models/foundation/aurelis_vit_${FOUNDATION_METHOD}.pt" \
+            --data-dir data/chest_xray \
+            --seed 42 \
+            --output "outputs/aurelis_vit_${FOUNDATION_METHOD}_linear_probe.json"
+
+      - name: Assemble reproducibility package
+        if: always()
+        env:
+          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+        run: |
+          mkdir -p outputs/aurelis-vit-foundation-variant
+          cp "models/foundation/aurelis_vit_${FOUNDATION_METHOD}.pt" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
+          cp "models/foundation/aurelis_vit_${FOUNDATION_METHOD}_metadata.json" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
+          cp "outputs/aurelis_vit_${FOUNDATION_METHOD}_linear_probe.json" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
+          cp data/chest_xray/dataset_metadata.json outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
+
+      - name: Upload pretraining and evaluation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelis-vit-foundation-${{ github.event.inputs.method || 'mae' }}
+          path: outputs/aurelis-vit-foundation-variant/
+          if-no-files-found: warn
+          retention-days: 30
