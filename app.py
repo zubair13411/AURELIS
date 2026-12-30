@@ -24,76 +24,8 @@ def get_model_session():
 
 st.title("AURELIS")
 st.subheader("Experimental Chest X-ray Classification")
-st.warning(
-    "RESEARCH PROTOTYPE ONLY: This tool is not clinically validated. "
-    "It must not be used for diagnosis, treatment, or medical triage. "
-    "Model outputs and visual explanations are not medical advice."
-)
+st.warning("Research use only — not for diagnosis, treatment, or medical triage.")
 st.markdown("Upload one or more chest X-ray images, or a ZIP archive containing images, to explore experimental machine-learning outputs.")
-
-st.divider()
-st.subheader("AURELIS Foundation Model Lab")
-st.caption("Reproducible SimCLR research benchmark: self-supervised ResNet-18 representation learning, frozen-encoder probing, class-weighted transfer learning, and ONNX parity.")
-foundation_metrics = {
-    "experiment": "SimCLR ResNet-18 + inverse-frequency class-weighted fine-tuning",
-    "pretraining": {
-        "dataset_images": 5216,
-        "epochs": 5,
-        "nt_xent_loss": [1.28255, 0.66000, 0.54857, 0.50115, 0.47340],
-        "dataset_fingerprint_sha256": "1ee56d1910d6bf1257a84675ff0a2403541e58e9d5542460ad40cfefe8ee465f",
-        "checkpoint_sha256": "49fb35c03b07cf6d79ced901f16f70ad05f7913e250f524a442ce0f68b26a448",
-    },
-    "class_weighted_finetuning_test": {
-        "images": 624, "accuracy": 0.836538, "balanced_accuracy": 0.783761,
-        "pneumonia_precision": 0.795082, "pneumonia_recall": 0.994872,
-        "pneumonia_f1": 0.883827, "normal_recall_specificity": 0.572650,
-        "roc_auc": 0.957018, "tn": 134, "fp": 100, "fn": 2, "tp": 388,
-    },
-    "first_unweighted_finetuning_test": {
-        "accuracy": 0.7468, "balanced_accuracy": 0.6632,
-        "normal_recall_specificity": 0.3333, "pneumonia_recall": 0.9974,
-    },
-    "onnx_parity": {
-        "batch_1_max_absolute_error": 8.344650268554688e-07,
-        "batch_3_max_absolute_error": 1.9073486328125e-06,
-        "tolerance": 0.0001,
-    },
-    "artifact_sha256": "eb7aba50f7d0063833c9a4aaa6264c473086de5753bcbebeea14630e1877ca06",
-    "research_only": True,
-}
-foundation_cols = st.columns(4)
-foundation_cols[0].metric("SimCLR pretraining", "5,216 images", "5 epochs")
-foundation_cols[1].metric("Test accuracy", "83.65%")
-foundation_cols[2].metric("Balanced accuracy", "78.38%")
-foundation_cols[3].metric("ROC-AUC", "0.9570")
-st.markdown("**Class-weighted fine-tuning — research benchmark**")
-foundation_detail_cols = st.columns(4)
-foundation_detail_cols[0].metric("NORMAL recall / specificity", "57.26%")
-foundation_detail_cols[1].metric("PNEUMONIA recall", "99.49%")
-foundation_detail_cols[2].metric("PNEUMONIA precision", "79.51%")
-foundation_detail_cols[3].metric("PNEUMONIA F1", "88.38%")
-st.dataframe([
-    {"Metric": "Accuracy", "First unweighted run": "74.68%", "Class-weighted run": "83.65%"},
-    {"Metric": "Balanced accuracy", "First unweighted run": "66.32%", "Class-weighted run": "78.38%"},
-    {"Metric": "NORMAL recall / specificity", "First unweighted run": "33.33%", "Class-weighted run": "57.26%"},
-    {"Metric": "PNEUMONIA recall", "First unweighted run": "99.74%", "Class-weighted run": "99.49%"},
-], use_container_width=True, hide_index=True)
-st.warning(
-    "Evaluation limitation: the class-weighting change was motivated by results from this same 624-image test split in the earlier run. "
-    "The second run did not train on test images, but this split is no longer an untouched confirmatory holdout. "
-    "NORMAL recall remains limited (57.26%; 100 false positives). This checkpoint is not approved to replace the serving model."
-)
-st.caption(
-    "ONNX parity passed for batch sizes 1 and 3 (maximum absolute errors 8.34e-7 and 1.91e-6; tolerance 1e-4). "
-    "The full artifact ZIP SHA-256 is recorded in the downloadable experiment summary."
-)
-st.download_button(
-    "Download Foundation Model Lab experiment summary (JSON)",
-    data=json.dumps(foundation_metrics, indent=2),
-    file_name="aurelis_foundation_model_lab_summary.json",
-    mime="application/json",
-)
-st.info("Research and education only. These benchmark outputs are not clinically validated and must not be used for diagnosis, treatment, or triage.")
 
 with st.expander("Additional Vision Transformer research tracks — MAE and DINO-inspired"):
     st.markdown(
@@ -590,5 +522,4 @@ if report_bundle and st.session_state.get("aurelis_report_choice") == report_cho
         file_name="aurelis_research_report.json", mime="application/json",
     )
 
-st.divider()
-st.caption("AURELIS | Educational and research purposes only. Not a medical device or diagnostic system. Uploaded images are processed in memory by the batch feature.")
+
