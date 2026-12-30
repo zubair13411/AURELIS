@@ -2,6 +2,7 @@ import csv
 import hashlib
 import io
 import json
+import tempfile
 from pathlib import Path
 
 import pandas as pd
@@ -100,7 +101,7 @@ with st.expander("Additional Vision Transformer research tracks — MAE and DINO
         "- **DINO-inspired ViT:** student/EMA-teacher cross-view self-distillation.\n"
         "- **Embedding evaluation:** training-only logistic linear probe and distance-weighted k-NN probe, plus effective-rank and class-geometry diagnostics.\n"
         "- **Transfer learning:** supervised ViT fine-tuning with training-subset class weights, internal validation checkpoint selection, and a separate test evaluation.\n"
-        "- **Deployment artifact checks:** dynamic-batch ONNX export and CPU Runtime parity tests."
+        "- **Deployment artifact checks:** dynamic-batch ONNX export and CPU Runtime parity tests.\\n"
         "- **Offline inference:** SHA-256/provenance-checked predictions from a saved ViT research checkpoint.\n"
         "- **Representation comparison:** rank encoders using internal validation only; public test metrics are excluded from selection.\n"
     )
@@ -111,6 +112,159 @@ with st.expander("Additional Vision Transformer research tracks — MAE and DINO
     st.markdown(
         "[Open the reproducible MAE/DINO training workflow](https://github.com/zubair13411/AURELIS/actions/workflows/foundation-vit-variants.yml)"
     )
+
+st.divider()
+with st.expander("Offline ViT ONNX Research Inference"):
+    st.caption(
+        "Use a fine-tuned ViT ONNX model and its matching export metadata from a validated "
+        "experiment package. The model hash, foundation provenance, research-only flags, "
+        "and recorded batch-1/batch-3 parity are checked before inference."
+    )
+    vit_image_file = st.file_uploader(
+        "Upload image for ViT ONNX research inference",
+        type=["jpg", "jpeg", "png", "bmp"],
+        key="aurelis_vit_onnx_image",
+    )
+    vit_onnx_file = st.file_uploader(
+        "Upload fine-tuned ViT ONNX model",
+        type=["onnx"],
+        key="aurelis_vit_onnx_model",
+    )
+    vit_metadata_file = st.file_uploader(
+        "Upload matching ViT ONNX export metadata JSON",
+        type=["json"],
+        key="aurelis_vit_onnx_metadata",
+    )
+    vit_upload_signature = tuple(
+        item.name if item is not None else None
+        for item in (vit_image_file, vit_onnx_file, vit_metadata_file)
+    )
+    if st.button("Run Offline ViT Research Inference", key="aurelis_run_vit_onnx"):
+        if not all((vit_image_file, vit_onnx_file, vit_metadata_file)):
+            st.error("Upload the image, ONNX model, and matching metadata JSON first.")
+        elif len(vit_image_file.getvalue()) > 10 * 1024 * 1024:
+            st.error("The image upload must be 10 MB or smaller.")
+        elif len(vit_onnx_file.getvalue()) > 120 * 1024 * 1024:
+            st.error("The ONNX model upload must be 120 MB or smaller.")
+        elif len(vit_metadata_file.getvalue()) > 2 * 1024 * 1024:
+            st.error("The metadata JSON upload must be 2 MB or smaller.")
+        else:
+            try:
+                with st.spinner("Verifying model provenance and running ONNX Runtime inference..."):
+                    with tempfile.TemporaryDirectory(prefix="aurelis-vit-onnx-") as temporary_directory:
+                        work_dir = Path(temporary_directory)
+                        image_path = work_dir / vit_image_file.name
+                        model_path = work_dir / vit_onnx_file.name
+                        metadata_path = work_dir / vit_metadata_file.name
+                        image_path.write_bytes(vit_image_file.getvalue())
+                        model_path.write_bytes(vit_onnx_file.getvalue())
+                        metadata_path.write_bytes(vit_metadata_file.getvalue())
+                        from predict_vit_onnx import predict_vit_onnx
+
+                        prediction = predict_vit_onnx(
+                            image_path, model_path, metadata_path
+                        )
+                st.session_state["aurelis_vit_onnx_result"] = prediction
+                st.session_state["aurelis_vit_onnx_signature"] = vit_upload_signature
+            except Exception as error:
+                st.session_state.pop("aurelis_vit_onnx_result", None)
+                st.session_state.pop("aurelis_vit_onnx_signature", None)
+                st.error("ViT ONNX research inference could not be completed.")
+                st.error(f"{type(error).__name__}: {error}")
+
+    if (
+        st.session_state.get("aurelis_vit_onnx_result")
+        and st.session_state.get("aurelis_vit_onnx_signature") == vit_upload_signature
+    ):
+        vit_result = st.session_state["aurelis_vit_onnx_result"]
+        st.markdown("**Experimental model output — not a medical conclusion**")
+        result_columns = st.columns(2)
+        result_columns[0].metric("Model output class", vit_result["predicted_class"])
+        result_columns[1].metric("Model score", f"{vit_result['confidence']:.2%}")
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {"Class": label, "Model probability": probability}
+                    for label, probability in vit_result["class_probabilities"].items()
+                ]
+            ),
+            use_container_width=True,
+            hide_index=True,
+        )
+        st.warning(vit_result["warning"])
+        st.caption("Verified ONNX SHA-256: " + vit_result["onnx_sha256"])
+
+st.divider()
+with st.expander("Foundation Representation Comparison"):
+    st.caption(
+        "Compare two or more frozen-encoder probe reports. Reports must share the exact "
+        "training-dataset SHA-256 fingerprint, seed, class order, training-image count, "
+        "and validation split size. Ranking uses internal validation balanced accuracy only; "
+        "public test-split metrics are never used to select a winner."
+    )
+    foundation_report_files = st.file_uploader(
+        "Upload two or more foundation linear-probe JSON reports",
+        type=["json"],
+        accept_multiple_files=True,
+        key="aurelis_foundation_compare_reports",
+    )
+    report_signature = tuple(item.name for item in foundation_report_files)
+    if st.button("Compare Foundation Representations", key="aurelis_compare_foundation"):
+        if len(foundation_report_files) < 2:
+            st.error("Upload at least two different foundation probe reports.")
+        elif any(len(item.getvalue()) > 5 * 1024 * 1024 for item in foundation_report_files):
+            st.error("Each probe report must be 5 MB or smaller.")
+        else:
+            try:
+                with tempfile.TemporaryDirectory(prefix="aurelis-foundation-compare-") as temporary_directory:
+                    work_dir = Path(temporary_directory)
+                    report_paths = []
+                    for index, item in enumerate(foundation_report_files, start=1):
+                        report_path = work_dir / f"probe-report-{index}.json"
+                        report_path.write_bytes(item.getvalue())
+                        report_paths.append(report_path)
+                    from compare_foundation_reports import compare_foundation_reports
+
+                    comparison = compare_foundation_reports(report_paths)
+                st.session_state["aurelis_foundation_comparison"] = comparison
+                st.session_state["aurelis_foundation_comparison_signature"] = report_signature
+            except Exception as error:
+                st.session_state.pop("aurelis_foundation_comparison", None)
+                st.session_state.pop("aurelis_foundation_comparison_signature", None)
+                st.error("Foundation reports could not be compared.")
+                st.error(f"{type(error).__name__}: {error}")
+
+    if (
+        st.session_state.get("aurelis_foundation_comparison")
+        and st.session_state.get("aurelis_foundation_comparison_signature") == report_signature
+    ):
+        comparison = st.session_state["aurelis_foundation_comparison"]
+        display_rows = [
+            {
+                "Rank": row["validation_rank"],
+                "Foundation method": row["foundation_method"],
+                "Validation balanced accuracy": row["linear_validation_balanced_accuracy"],
+                "Validation ROC-AUC": row["linear_validation_roc_auc"],
+                "k-NN validation balanced accuracy": row["knn_validation_balanced_accuracy"],
+                "Training embedding effective rank": row["training_embedding_effective_rank"],
+            }
+            for row in comparison["results"]
+        ]
+        st.dataframe(pd.DataFrame(display_rows), use_container_width=True, hide_index=True)
+        st.caption(
+            "Ranking metric: internal validation balanced accuracy. "
+            "Test-split metrics used for selection: No."
+        )
+        st.download_button(
+            "Download validation-only comparison (JSON)",
+            data=json.dumps(comparison, indent=2, ensure_ascii=False),
+            file_name="aurelis_foundation_validation_comparison.json",
+            mime="application/json",
+        )
+        st.warning(
+            "Exploratory research comparison only. The public test split was previously inspected; "
+            "these results do not establish external-hospital generalization or clinical validity."
+        )
 
 uploaded_files = st.file_uploader(
     "Upload Chest X-ray images or ZIP archives", type=["jpg", "jpeg", "png", "zip"],
