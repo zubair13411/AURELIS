@@ -278,6 +278,8 @@ def dino_cross_view_loss(
     """Cross-view student/teacher distillation loss; matching view pairs are excluded."""
     if len(student_logits) < 2 or len(teacher_logits) < 2:
         raise ValueError("DINO cross-view loss requires at least two views.")
+    if len(student_logits) != len(teacher_logits):
+        raise ValueError("Student and teacher must provide the same number of views.")
     if student_temperature <= 0 or teacher_temperature <= 0:
         raise ValueError("DINO temperatures must be positive.")
     if center.ndim != 2 or center.shape[0] != 1:
