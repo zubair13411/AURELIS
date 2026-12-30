@@ -181,15 +181,6 @@ jobs:
             --output "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.onnx" \
             --metadata "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.metadata.json"
 
-      - name: Validate full reproducibility package
-        env:
-          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
-        run: |
-          python validate_foundation_package.py \
-            --package-dir outputs/aurelis-vit-foundation-variant \
-            --method "$FOUNDATION_METHOD" \
-            --output outputs/aurelis-vit-foundation-variant/package-validation.json
-
       - name: Assemble reproducibility package
         if: always()
         env:
@@ -203,6 +194,15 @@ jobs:
           cp "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.onnx" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
           cp "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.metadata.json" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
           cp data/chest_xray/dataset_metadata.json outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
+
+      - name: Validate full reproducibility package
+        env:
+          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
+        run: |
+          python validate_foundation_package.py \
+            --package-dir outputs/aurelis-vit-foundation-variant \
+            --method "$FOUNDATION_METHOD" \
+            --output outputs/aurelis-vit-foundation-variant/package-validation.json
 
       - name: Upload pretraining and evaluation artifacts
         if: always()
