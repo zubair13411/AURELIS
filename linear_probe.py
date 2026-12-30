@@ -128,6 +128,8 @@ def evaluate_linear_probe(
         "class_order": classes,
         "feature_dimension": int(train_x.shape[1]),
         "training_images": int(len(train_y)),
+        "seed": seed,
+        "batch_size": batch_size,
         "foundation": foundation_metadata,
         "training_embedding_diagnostics": calculate_embedding_diagnostics(train_x, train_y),
         "validation_metrics": _metrics(probe, val_x, val_y),
