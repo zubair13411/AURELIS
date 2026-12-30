@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: aurelis-verification-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   research-feature-tests:
     runs-on: ubuntu-latest
