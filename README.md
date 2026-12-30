@@ -42,15 +42,36 @@ An optional preparation script downloads the public Hugging Face mirror pinned t
 
 The Foundation Model Lab adds self-supervised contrastive pretraining for a ResNet-18 image encoder. It creates two independently augmented views per training image and optimizes the symmetric NT-Xent objective without using class labels during representation learning. The augmentation pipeline intentionally avoids horizontal flipping to preserve radiographic laterality. The pretraining loader reads only the pinned dataset's training directory; validation and test directories are not exposed to the contrastive objective.
 
-The resulting checkpoint stores the encoder and projection-head weights, training configuration, per-epoch contrastive loss, a content-based SHA-256 fingerprint of the pretraining image corpus, and a checkpoint checksum. A frozen-encoder linear probe is fitted only on the internal training split and reported separately on validation and untouched test splits. The encoder can initialize the existing supervised classifier with `--foundation-checkpoint`; the downstream classifier is then selected using the existing internal validation split and evaluated separately on the untouched test split.
+The resulting checkpoint stores the encoder and projection-head weights, training configuration, per-epoch contrastive loss, a content-based SHA-256 fingerprint of the pretraining image corpus, and a checkpoint checksum. A frozen-encoder linear probe is fitted only on the internal training split and reported separately on validation and test splits. The encoder can initialize the existing supervised classifier with `--foundation-checkpoint`; the downstream classifier is selected using the internal validation split and evaluated separately.
 
-#### First completed end-to-end run (research benchmark)
+#### First completed end-to-end run (unweighted research benchmark)
 
-The first full CPU run used 5,216 training images for five SimCLR epochs. NT-Xent loss decreased from 1.28255 to 0.47340. The frozen-encoder linear probe achieved 80.13% accuracy, 74.19% balanced accuracy, 76.71% pneumonia precision, 97.95% pneumonia recall, and 0.9334 ROC-AUC on the 624-image untouched test split.
+The first full CPU run used 5,216 training images for five SimCLR epochs. NT-Xent loss decreased from 1.28255 to 0.47340. The frozen-encoder linear probe achieved 80.13% accuracy, 74.19% balanced accuracy, 76.71% pneumonia precision, 97.95% pneumonia recall, and 0.9336 ROC-AUC on the 624-image test split.
 
-The 10-epoch supervised fine-tuning run initialized from that foundation encoder achieved 74.68% test accuracy, 66.32% balanced accuracy, 71.25% pneumonia precision, 99.74% pneumonia recall, 83.12% pneumonia F1, and 0.9432 ROC-AUC. Its normal-class recall was only 33.33%, so this fine-tuned checkpoint is **not approved to replace the existing serving model**. The validation accuracy was higher than the independent test accuracy; that generalization gap is explicitly retained as a research finding, not hidden or treated as clinical performance.
+The initial 10-epoch supervised fine-tuning run achieved 74.68% test accuracy, 66.32% balanced accuracy, 71.25% pneumonia precision, 99.74% pneumonia recall, 83.12% pneumonia F1, and 0.9432 ROC-AUC. Normal-class recall was 33.33%, so this checkpoint was not approved to replace the existing serving model. The large validation-to-test gap was retained as a research finding.
 
-ONNX graph validation passed. PyTorch/ONNX logit parity passed for batch sizes 1 and 3, with maximum absolute errors of 1.43e-6 and 2.86e-6 respectively (tolerance 1e-4). The full pipeline package is retained as a GitHub Actions artifact. These results demonstrate a reproducible research pipeline, not clinical validation or deployment readiness.
+#### Second end-to-end run (inverse-frequency class-weighted objective)
+
+A second supervised fine-tuning run used inverse-frequency class weights calculated exclusively from the 4,433-image internal training subset (NORMAL 1.9443; PNEUMONIA 0.6731). The best checkpoint was selected at epoch 7 by internal validation loss. On the same 624-image test split, the run recorded:
+
+- Accuracy: 83.65%
+- Balanced accuracy: 78.38%
+- Pneumonia precision: 79.51%
+- Pneumonia recall: 99.49%
+- Pneumonia F1: 88.38%
+- Specificity / NORMAL recall: 57.26%
+- ROC-AUC: 0.9570
+- Confusion counts: TN 134, FP 100, FN 2, TP 388
+
+This is a substantial improvement over the first fine-tuning run on the reported metrics, including an increase in NORMAL recall from 33.33% to 57.26%. However, specificity remains limited and 100 NORMAL images were classified as PNEUMONIA. The class-weighted checkpoint is therefore **not approved to replace the existing serving model**.
+
+**Important evaluation limitation:** the second experiment was motivated by findings from the first experiment on this same test split. Although the test directory was not used for gradient updates or epoch selection, the split had already been inspected and influenced the decision to introduce class weighting. Consequently, the second run's figures are exploratory, not a fresh unbiased final estimate. A new external dataset or a genuinely untouched holdout is required for confirmatory model comparison.
+
+The frozen-encoder linear probe's test metrics were 80.13% accuracy, 74.19% balanced accuracy, 76.71% pneumonia precision, 97.95% pneumonia recall and 0.9336 ROC-AUC. Its internal validation accuracy was 96.55%, illustrating a material validation-to-test generalization gap.
+
+The second run exported a dynamic-batch ONNX model. ONNX graph validation and PyTorch/ONNX logit parity passed for batch sizes 1 and 3, with maximum absolute errors of 8.34e-7 and 1.91e-6 respectively (tolerance 1e-4). The final GitHub Actions artifact ZIP was independently downloaded and its SHA-256 digest verified as `eb7aba50f7d0063833c9a4aaa6264c473086de5753bcbebeea14630e1877ca06`. The artifact contains the SimCLR checkpoint, fine-tuned checkpoint, ONNX model, metadata, training history, linear-probe metrics and test-evaluation JSON.
+
+The complete automated test workflow passed **79 tests**, and all checked CLI entry points completed their help/argument validation. The foundation completion workflow passed all 13 pipeline steps. These results validate the implemented research pipeline and artifact reproducibility checks; they do not constitute clinical validation, external generalization, or deployment approval.
 
 Run self-supervised pretraining:
 
@@ -60,7 +81,7 @@ Fine-tune a supervised classifier from the foundation encoder:
 
     python train.py --data-dir data/chest_xray --epochs 10 --batch-size 32 --seed 42 --run-id aurelis-simclr-finetune --no-pretrained --foundation-checkpoint models/foundation/aurelis_resnet18_simclr.pt
 
-The automated `AURELIS foundation pretraining and evaluation` workflow performs dataset preparation, self-supervised pretraining, supervised fine-tuning, untouched-test evaluation, ONNX export/parity checks, and artifact packaging. The foundation checkpoint is a research representation, not a validated medical model. The public serving model is not automatically replaced.
+The automated `AURELIS foundation pretraining and evaluation` workflow performs dataset preparation, self-supervised pretraining, supervised fine-tuning, test evaluation, ONNX export/parity checks, and artifact packaging. The foundation checkpoint is a research representation, not a validated medical model. The public serving model is not automatically replaced.
 
 ## Training setup
 
@@ -84,7 +105,7 @@ Resume from a saved checkpoint into a new run:
 
     python train.py --data-dir data/chest_xray --epochs 5 --resume-from models/runs/resnet18-seed42/checkpoints/best_model.pt --run-id resnet18-seed42-resume
 
-Evaluate the selected checkpoint on the untouched test split:
+Evaluate the selected checkpoint on the test split:
 
     python evaluate.py --checkpoint models/runs/resnet18-seed42/checkpoints/best_model.pt --data-dir data/chest_xray
 
@@ -99,7 +120,7 @@ Run tests:
 
 Dataset source and attribution: https://huggingface.co/datasets/hf-vision/chest-xray-pneumonia and https://data.mendeley.com/datasets/rscbjbr9sj/2. The dataset contains retrospective pediatric chest radiographs; respect the dataset license and provenance. Dataset images and model artifacts are excluded from Git by .gitignore.
 
-The ONNX export command produces a local artifact and an integrity/parity metadata file. It does not automatically replace the live Hugging Face serving model. A newly trained model must pass the documented evaluation/parity checks and be published as a distinct model revision before the serving application is switched to it. The currently deployed ONNX model remains the existing published model until that gate is satisfied.
+The ONNX export command produces a local artifact and an integrity/parity metadata file. It does not automatically replace the live Hugging Face serving model. A newly trained model must pass documented evaluation/parity checks and independent external validation before the serving application is switched to it. The currently deployed ONNX model remains the existing published model until that gate is satisfied.
 
 ## Dependencies
 
