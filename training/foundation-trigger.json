@@ -8,5 +8,6 @@
   "fine_tuning_epochs": 10,
   "seed": 42,
   "linear_probe": true,
-  "research_only": true
+  "research_only": true,
+  "execution_revision": "foundation-transfer-fix-ba5b61f"
 }
