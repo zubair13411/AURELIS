@@ -1,0 +1,8 @@
+{
+  "run": "aurelis-full-dataset-seed42",
+  "epochs": 10,
+  "batch_size": 32,
+  "seed": 42,
+  "dataset_revision": "c1a67c18df1a52ec332ffc00418f4eaa61a9f2bc",
+  "purpose": "Run full training, untouched test evaluation, and ONNX parity verification. Research only; never auto-promote to clinical use."
+}
