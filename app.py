@@ -91,7 +91,11 @@ with st.expander("Offline ViT ONNX Research Inference"):
         item.name if item is not None else None
         for item in (vit_image_file, vit_onnx_file, vit_metadata_file)
     )
-    if st.button("Run Offline ViT Research Inference", key="aurelis_run_vit_onnx"):
+    if st.button(
+        "Run Offline ViT Research Inference",
+        key="aurelis_run_vit_onnx",
+        help="Use the uploaded model and its matching metadata with the existing offline inference workflow.",
+    ):
         if not all((vit_image_file, vit_onnx_file, vit_metadata_file)):
             st.error("Upload the image, ONNX model, and matching metadata JSON first.")
         elif len(vit_image_file.getvalue()) > 10 * 1024 * 1024:
@@ -161,7 +165,11 @@ with st.expander("Foundation Representation Comparison"):
         key="aurelis_foundation_compare_reports",
     )
     report_signature = tuple(item.name for item in foundation_report_files)
-    if st.button("Compare Foundation Representations", key="aurelis_compare_foundation"):
+    if st.button(
+        "Compare Foundation Representations",
+        key="aurelis_compare_foundation",
+        help="Compare the selected existing probe reports using the current validation-only comparison logic.",
+    ):
         if len(foundation_report_files) < 2:
             st.error("Upload at least two different foundation probe reports.")
         elif any(len(item.getvalue()) > 5 * 1024 * 1024 for item in foundation_report_files):
@@ -229,7 +237,22 @@ uploaded_files = st.file_uploader(
 )
 if uploaded_files:
     st.caption(f"{len(uploaded_files)} upload(s) selected. Maximum: 100 uploads.")
-    if st.button("Run Experimental Batch Analysis", type="primary"):
+    with st.expander(f"Upload queue · {len(uploaded_files)} item(s)", expanded=True):
+        queue_rows = [
+            {
+                "Order": index,
+                "File": item.name,
+                "Format": Path(item.name).suffix.lower().lstrip(".").upper() or "FILE",
+                "Size": f"{item.size / 1024:.1f} KB",
+            }
+            for index, item in enumerate(uploaded_files, start=1)
+        ]
+        st.dataframe(pd.DataFrame(queue_rows), use_container_width=True, hide_index=True)
+    if st.button(
+        "Run Experimental Batch Analysis",
+        type="primary",
+        help="Run the existing batch workflow on the images and ZIP files currently in the upload queue.",
+    ):
         try:
             with st.spinner("Loading model and processing the batch..."):
                 session = get_model_session()
@@ -278,7 +301,10 @@ with st.expander("Advanced explanation settings", expanded=False):
     stride_options = [value for value in [16, 24, 32] if value <= patch_size]
     stride = st.select_slider("Occlusion stride (pixels)", options=stride_options, value=min(16, max(stride_options)))
     target_choice = st.selectbox("Class to explain", options=["Predicted class", "NORMAL", "PNEUMONIA"])
-if explain_file and st.button("Generate Occlusion Sensitivity Map"):
+if explain_file and st.button(
+    "Generate Occlusion Sensitivity Map",
+    help="Generate the existing occlusion sensitivity visual for the selected image.",
+):
     try:
         explain_file.seek(0)
         with Image.open(explain_file) as uploaded_image:
@@ -349,7 +375,10 @@ if calibration_file is not None:
             calibration_payload = calibration_file.getvalue()
             calibration_signature = (calibration_file.name, hashlib.sha256(calibration_payload).hexdigest(),
                 label_column, probability_column, threshold, bins)
-            if st.button("Calculate Calibration & Threshold Metrics"):
+            if st.button(
+                "Calculate Calibration & Threshold Metrics",
+                help="Calculate the existing calibration and threshold statistics from the uploaded labelled CSV.",
+            ):
                 labels, probabilities = parse_probability_csv(calibration_payload,
                     label_column=label_column, probability_column=probability_column)
                 report = calculate_calibration(labels, probabilities, n_bins=bins, threshold=threshold)
@@ -422,7 +451,10 @@ if st.session_state.get("aurelis_calibration_report"):
 if st.session_state.get("aurelis_occlusion_result"):
     report_options.append("Latest occlusion explanation")
 report_choice = st.selectbox("Experiment to report", report_options, key="aurelis_report_source")
-if st.button("Generate PDF + CSV + JSON report package"):
+if st.button(
+    "Generate PDF + CSV + JSON report package",
+    help="Export a report from the selected existing experiment data.",
+):
     try:
         if report_choice == "Stored independent benchmark":
             metrics_path = Path(__file__).with_name("final_metrics.json")
