@@ -4,6 +4,7 @@
   "batch_size": 32,
   "finetune_epochs": 10,
   "seed": 42,
-  "purpose": "Run DINO only when this standard trigger file is modified: full training-split self-distillation, frozen linear/k-NN probes, supervised ViT fine-tuning, ONNX parity, and strict package validation.",
-  "trigger_contract": "standard-training-trigger"
+  "purpose": "Full training-split DINO-inspired EMA teacher-student pretraining, frozen linear/k-NN probes, supervised ViT fine-tuning, ONNX parity and strict package validation.",
+  "trigger_contract": "standard-training-trigger",
+  "reuse_run_id": ""
 }
