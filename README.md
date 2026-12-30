@@ -71,7 +71,7 @@ The frozen-encoder linear probe's test metrics were 80.13% accuracy, 74.19% bala
 
 The second run exported a dynamic-batch ONNX model. ONNX graph validation and PyTorch/ONNX logit parity passed for batch sizes 1 and 3, with maximum absolute errors of 8.34e-7 and 1.91e-6 respectively (tolerance 1e-4). The final GitHub Actions artifact ZIP was independently downloaded and its SHA-256 digest verified as `eb7aba50f7d0063833c9a4aaa6264c473086de5753bcbebeea14630e1877ca06`. The artifact contains the SimCLR checkpoint, fine-tuned checkpoint, ONNX model, metadata, training history, linear-probe metrics and test-evaluation JSON.
 
-The complete automated test workflow passed **79 tests**, and all checked CLI entry points completed their help/argument validation. The foundation completion workflow passed all 13 pipeline steps. These results validate the implemented research pipeline and artifact reproducibility checks; they do not constitute clinical validation, external generalization, or deployment approval.
+The complete automated test workflow passed **88 tests**, including MAE/DINO variant training, ViT fine-tuning, and ONNX parity tests, and all checked CLI entry points completed their help/argument validation. The foundation completion workflow passed all 13 pipeline steps. These results validate the implemented research pipeline and artifact reproducibility checks; they do not constitute clinical validation, external generalization, or deployment approval.
 
 Run self-supervised pretraining:
 
@@ -82,6 +82,26 @@ Fine-tune a supervised classifier from the foundation encoder:
     python train.py --data-dir data/chest_xray --epochs 10 --batch-size 32 --seed 42 --run-id aurelis-simclr-finetune --no-pretrained --foundation-checkpoint models/foundation/aurelis_resnet18_simclr.pt
 
 The automated `AURELIS foundation pretraining and evaluation` workflow performs dataset preparation, self-supervised pretraining, supervised fine-tuning, test evaluation, ONNX export/parity checks, and artifact packaging. The foundation checkpoint is a research representation, not a validated medical model. The public serving model is not automatically replaced.
+
+### Additional Vision Transformer foundation methods
+
+The Foundation Model Lab also includes two configurable ViT research tracks:
+
+- **MAE-style masked autoencoding:** randomly masks image patches, encodes visible patches, and learns to reconstruct the masked patch content. The encoder is saved separately for downstream transfer.
+- **DINO-inspired self-distillation:** trains a student ViT against an exponential-moving-average teacher, with cross-view consistency and a moving output centre. This is an educational DINO-inspired implementation, not a claim of exact DINOv2 reproduction.
+
+Both pretraining loaders read only `data/chest_xray/train` and discard class labels during self-supervised learning. The frozen encoder can be evaluated using both a logistic-regression linear probe and a distance-weighted k-nearest-neighbour (k-NN) probe. The downstream ViT training script fine-tunes the encoder and classifier using the internal supervised training subset, calculates inverse-frequency class weights from that subset only, selects the checkpoint using internal validation loss, and evaluates the test split after selection.
+
+A complete, reproducible MAE or DINO pipeline is available through the GitHub Actions workflow `.github/workflows/foundation-vit-variants.yml`. It performs dataset preparation, self-supervised pretraining, linear and k-NN evaluation, supervised ViT fine-tuning, ONNX export, dynamic-batch ONNX Runtime checks, and artifact packaging. A full dataset experiment is started by committing `training/vit-foundation-trigger.json` with `method` set to `mae` or `dino`; each run is identified by its commit and produces a downloadable artifact. The workflow runs on CPU and may take substantial time.
+
+The ViT checkpoints remain research artifacts. They do not replace the published ResNet-18 serving model. Only a separate, genuinely untouched external evaluation and appropriate review could justify changing the serving model. No experiment in this repository is clinical validation.
+
+Run a small development experiment:
+
+    python foundation_variants.py --method mae --data-dir data/chest_xray --output-dir models/foundation --epochs 1 --batch-size 8 --max-samples 256
+    python linear_probe.py --foundation-checkpoint models/foundation/aurelis_vit_mae.pt --data-dir data/chest_xray --output outputs/mae_probe.json
+    python train_vit.py --foundation-checkpoint models/foundation/aurelis_vit_mae.pt --data-dir data/chest_xray --output-dir models --epochs 2 --batch-size 8 --run-id mae-vit-dev
+    python export_onnx_vit.py --checkpoint models/runs/mae-vit-dev/checkpoints/best_model.pt --output outputs/mae-vit-dev.onnx
 
 ## Training setup
 
