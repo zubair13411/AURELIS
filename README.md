@@ -44,6 +44,14 @@ The Foundation Model Lab adds self-supervised contrastive pretraining for a ResN
 
 The resulting checkpoint stores the encoder and projection-head weights, training configuration, per-epoch contrastive loss, a content-based SHA-256 fingerprint of the pretraining image corpus, and a checkpoint checksum. A frozen-encoder linear probe is fitted only on the internal training split and reported separately on validation and untouched test splits. The encoder can initialize the existing supervised classifier with `--foundation-checkpoint`; the downstream classifier is then selected using the existing internal validation split and evaluated separately on the untouched test split.
 
+#### First completed end-to-end run (research benchmark)
+
+The first full CPU run used 5,216 training images for five SimCLR epochs. NT-Xent loss decreased from 1.28255 to 0.47340. The frozen-encoder linear probe achieved 80.13% accuracy, 74.19% balanced accuracy, 76.71% pneumonia precision, 97.95% pneumonia recall, and 0.9334 ROC-AUC on the 624-image untouched test split.
+
+The 10-epoch supervised fine-tuning run initialized from that foundation encoder achieved 74.68% test accuracy, 66.32% balanced accuracy, 71.25% pneumonia precision, 99.74% pneumonia recall, 83.12% pneumonia F1, and 0.9432 ROC-AUC. Its normal-class recall was only 33.33%, so this fine-tuned checkpoint is **not approved to replace the existing serving model**. The validation accuracy was higher than the independent test accuracy; that generalization gap is explicitly retained as a research finding, not hidden or treated as clinical performance.
+
+ONNX graph validation passed. PyTorch/ONNX logit parity passed for batch sizes 1 and 3, with maximum absolute errors of 1.43e-6 and 2.86e-6 respectively (tolerance 1e-4). The full pipeline package is retained as a GitHub Actions artifact. These results demonstrate a reproducible research pipeline, not clinical validation or deployment readiness.
+
 Run self-supervised pretraining:
 
     python foundation_model.py --data-dir data/chest_xray --output-dir models/foundation --epochs 5 --batch-size 32 --temperature 0.2 --seed 42
