@@ -254,6 +254,7 @@ def run_vit_finetuning(
         "run_id": run_id,
         "architecture": "Vision Transformer",
         "classes": classes,
+        "seed": seed,
         "foundation": foundation_metadata,
         "epochs_requested": epochs,
         "best_epoch": best_epoch,
