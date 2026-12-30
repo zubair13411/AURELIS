@@ -86,7 +86,7 @@ jobs:
         run: |
           python train.py --data-dir data/chest_xray --output-dir models --epochs "$FINETUNE_EPOCHS" --batch-size 32 --seed 42 --run-id aurelis-simclr-finetune-seed42 --no-pretrained --foundation-checkpoint models/foundation/aurelis_resnet18_simclr.pt
 
-      - name: Evaluate on untouched test split
+      - name: Evaluate exploratory metrics on previously inspected public test split
         run: |
           python evaluate.py --checkpoint models/runs/aurelis-simclr-finetune-seed42/checkpoints/best_model.pt --data-dir data/chest_xray --output outputs/foundation-test-evaluation.json
 
@@ -107,7 +107,6 @@ jobs:
           cp data/chest_xray/dataset_metadata.json outputs/aurelis-foundation-completion/ 2>/dev/null || true
 
       - name: Upload final foundation model and evaluation artifacts
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: aurelis-foundation-completion
