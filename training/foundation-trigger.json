@@ -1,0 +1,11 @@
+{
+  "system": "AURELIS Foundation Model Lab",
+  "method": "SimCLR self-supervised contrastive pretraining with NT-Xent",
+  "architecture": "ResNet-18",
+  "dataset_id": "hf-vision/chest-xray-pneumonia",
+  "dataset_revision": "c1a67c18df1a52ec332ffc00418f4eaa61a9f2bc",
+  "pretraining_epochs": 5,
+  "fine_tuning_epochs": 10,
+  "seed": 42,
+  "research_only": true
+}
