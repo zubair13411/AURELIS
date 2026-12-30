@@ -14,7 +14,7 @@ import torch.nn as nn
 from torch.optim import AdamW
 from config import BATCH_SIZE, DATA_DIR, EPOCHS, LEARNING_RATE, MODEL_DIR, NUM_WORKERS, SEED, VAL_FRACTION, WEIGHT_DECAY
 from data import make_loaders
-from model import build_model
+from model import build_model, load_foundation_encoder
 from training_utils import atomic_json_save, atomic_torch_save, set_seed
 
 def _epoch_pass(model, loader, criterion, device, optimizer=None):
