@@ -99,6 +99,12 @@ def test_foundation_encoder_loads_into_classifier_and_rejects_bad_format(tmp_pat
 def test_supervised_training_initializes_from_foundation_checkpoint(tmp_path):
     data_dir = tmp_path / "dataset"
     make_train_images(data_dir)
+    # A stratified 25% validation split needs at least two validation samples,
+    # one from each class. Add enough training fixtures for that contract.
+    for label, color in [("NORMAL", (40, 80, 120)), ("PNEUMONIA", (180, 90, 50))]:
+        folder = data_dir / "train" / label
+        for index in range(2, 4):
+            Image.new("RGB", (64, 64), tuple(min(255, c + index) for c in color)).save(folder / f"{index}.jpg")
     for label, color in [("NORMAL", (45, 85, 125)), ("PNEUMONIA", (185, 95, 55))]:
         folder = data_dir / "test" / label
         folder.mkdir(parents=True, exist_ok=True)
