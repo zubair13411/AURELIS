@@ -111,6 +111,15 @@ def evaluate_linear_probe(
         ),
     )
     probe.fit(train_x, train_y)
+    knn = make_pipeline(
+        StandardScaler(),
+        __import__("sklearn.neighbors", fromlist=["KNeighborsClassifier"]).KNeighborsClassifier(
+            n_neighbors=min(5, len(train_y)),
+            weights="distance",
+            metric="euclidean",
+        ),
+    )
+    knn.fit(train_x, train_y)
     result = {
         "experiment_type": "frozen_encoder_linear_probe",
         "architecture": architecture,
@@ -120,6 +129,8 @@ def evaluate_linear_probe(
         "foundation": foundation_metadata,
         "validation_metrics": _metrics(probe, val_x, val_y),
         "untouched_test_metrics": _metrics(probe, test_x, test_y),
+        "knn_validation_metrics": _metrics(knn, val_x, val_y),
+        "knn_untouched_test_metrics": _metrics(knn, test_x, test_y),
         "protocol": (
             "The encoder is frozen. The logistic probe is fitted only on the internal "
             "training split. Validation and untouched test splits are evaluation-only; "
