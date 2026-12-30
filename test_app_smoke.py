@@ -1,17 +1,24 @@
 from streamlit.testing.v1 import AppTest
 
 
-def test_streamlit_app_renders_all_five_research_feature_sections():
+def test_streamlit_app_hides_public_benchmark_and_keeps_core_sections():
     app = AppTest.from_file("app.py", default_timeout=30).run()
     assert not app.exception
     assert app.title[0].value == "AURELIS"
     subheaders = {element.value for element in app.subheader}
     assert "Experimental Chest X-ray Classification" in subheaders
     assert "Experimental Explainable AI" in subheaders
-    assert "AURELIS Foundation Model Lab" in subheaders
-    download_buttons = app.get("download_button")
-    assert "Download Foundation Model Lab experiment summary (JSON)" in {button.label for button in download_buttons}
-    assert any("no longer an untouched confirmatory holdout" in warning.value for warning in app.warning)
+    assert "AURELIS Foundation Model Lab" not in subheaders
+    assert "Download Foundation Model Lab experiment summary (JSON)" not in {button.label for button in app.get("download_button")}
+    assert any("not for diagnosis, treatment, or medical triage" in warning.value for warning in app.warning)
+    rendered_text = " ".join(
+        [element.value for element in app.markdown]
+        + [element.value for element in app.caption]
+        + [element.value for element in app.subheader]
+    )
+    assert "83.65%" not in rendered_text
+    assert "78.38%" not in rendered_text
+    assert "no longer an untouched confirmatory holdout" not in rendered_text
     assert "Experimental Model Calibration & Threshold Explorer" in subheaders
     assert "Automated Research Report Generator" in subheaders
     assert "Generate PDF + CSV + JSON report package" in {button.label for button in app.button}
