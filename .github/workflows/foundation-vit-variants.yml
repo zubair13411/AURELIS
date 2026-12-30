@@ -21,6 +21,11 @@ on:
         required: true
         default: "32"
         type: string
+      finetune_epochs:
+        description: Supervised transfer-learning epochs
+        required: true
+        default: "10"
+        type: string
 
 permissions:
   contents: read
@@ -68,7 +73,7 @@ jobs:
             --batch-size "$FOUNDATION_BATCH_SIZE" \
             --seed 42
 
-      - name: Evaluate frozen embeddings with training-only linear probe
+      - name: Evaluate frozen embeddings with training-only linear and k-NN probes
         env:
           FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
         run: |
@@ -77,6 +82,31 @@ jobs:
             --data-dir data/chest_xray \
             --seed 42 \
             --output "outputs/aurelis_vit_${FOUNDATION_METHOD}_linear_probe.json"
+
+      - name: Fine-tune ViT encoder and classification head
+        env:
+          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+          FINETUNE_EPOCHS: ${{ github.event.inputs.finetune_epochs || '10' }}
+          FOUNDATION_BATCH_SIZE: ${{ github.event.inputs.batch_size || '32' }}
+        run: |
+          python train_vit.py \
+            --foundation-checkpoint "models/foundation/aurelis_vit_${FOUNDATION_METHOD}.pt" \
+            --data-dir data/chest_xray \
+            --output-dir models \
+            --epochs "$FINETUNE_EPOCHS" \
+            --batch-size "$FOUNDATION_BATCH_SIZE" \
+            --seed 42 \
+            --run-id "aurelis-vit-${FOUNDATION_METHOD}-finetune-seed42" \
+            --device cpu
+
+      - name: Export fine-tuned ViT to ONNX and verify runtime parity
+        env:
+          FOUNDATION_METHOD: ${{ github.event.inputs.method || 'mae' }}
+        run: |
+          python export_onnx_vit.py \
+            --checkpoint "models/runs/aurelis-vit-${FOUNDATION_METHOD}-finetune-seed42/checkpoints/best_model.pt" \
+            --output "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.onnx" \
+            --metadata "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.metadata.json"
 
       - name: Assemble reproducibility package
         if: always()
@@ -87,6 +117,9 @@ jobs:
           cp "models/foundation/aurelis_vit_${FOUNDATION_METHOD}.pt" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
           cp "models/foundation/aurelis_vit_${FOUNDATION_METHOD}_metadata.json" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
           cp "outputs/aurelis_vit_${FOUNDATION_METHOD}_linear_probe.json" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
+          cp -r "models/runs/aurelis-vit-${FOUNDATION_METHOD}-finetune-seed42" outputs/aurelis-vit-foundation-variant/finetuning-run 2>/dev/null || true
+          cp "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.onnx" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
+          cp "outputs/aurelis_vit_${FOUNDATION_METHOD}_finetuned.metadata.json" outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
           cp data/chest_xray/dataset_metadata.json outputs/aurelis-vit-foundation-variant/ 2>/dev/null || true
 
       - name: Upload pretraining and evaluation artifacts
