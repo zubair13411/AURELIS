@@ -95,7 +95,8 @@ _BASE_CSS = """
 :root { color-scheme: light; }
 html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .stApp, .stApp * { font-family: 'DM Sans', Inter, 'Segoe UI', sans-serif; }
-.main .block-container { max-width: 1440px; padding-top: 1.35rem; padding-bottom: 6rem; }
+.main .block-container { max-width: 1440px; padding-top: 1.35rem; padding-bottom: 6rem; animation: aurelis-page-enter .55s ease both; }
+@keyframes aurelis-page-enter { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
 [data-testid="stSidebar"] { min-width: 238px; }
 [data-testid="stSidebar"] > div { padding-top: 1.3rem; }
 h1, h2, h3, h4 { font-family: Manrope, Inter, sans-serif !important; letter-spacing: -.035em !important; color: var(--au-ink) !important; }
