@@ -54,6 +54,10 @@ jobs:
         run: |
           python foundation_model.py --data-dir data/chest_xray --output-dir models/foundation --epochs "$FOUNDATION_EPOCHS" --batch-size 32 --temperature 0.2 --seed 42
 
+      - name: Evaluate frozen foundation representations with a linear probe
+        run: |
+          python linear_probe.py --foundation-checkpoint models/foundation/aurelis_resnet18_simclr.pt --data-dir data/chest_xray --seed 42 --output outputs/foundation-linear-probe.json
+
       - name: Supervised fine-tuning from foundation encoder
         env:
           FINETUNE_EPOCHS: ${{ github.event.inputs.finetune_epochs || '10' }}
@@ -75,6 +79,7 @@ jobs:
           cp -r models/foundation outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
           cp -r models/runs/aurelis-simclr-finetune-seed42 outputs/aurelis-foundation-reproducibility/fine-tuning-run 2>/dev/null || true
           cp outputs/foundation-test-evaluation.json outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
+          cp outputs/foundation-linear-probe.json outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
           cp outputs/aurelis_simclr_finetuned.onnx outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
           cp outputs/aurelis_simclr_finetuned.metadata.json outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
           cp data/chest_xray/dataset_metadata.json outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
