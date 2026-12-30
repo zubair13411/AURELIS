@@ -14,6 +14,7 @@ from sklearn.metrics import (
     f1_score, precision_score, recall_score, roc_auc_score,
 )
 from sklearn.pipeline import make_pipeline
+from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import StandardScaler
 
 from config import CLASS_NAMES, DATA_DIR
@@ -113,7 +114,7 @@ def evaluate_linear_probe(
     probe.fit(train_x, train_y)
     knn = make_pipeline(
         StandardScaler(),
-        __import__("sklearn.neighbors", fromlist=["KNeighborsClassifier"]).KNeighborsClassifier(
+        KNeighborsClassifier(
             n_neighbors=min(5, len(train_y)),
             weights="distance",
             metric="euclidean",
