@@ -69,6 +69,13 @@ def test_training_smoke_creates_checkpoint_and_metadata(tmp_path):
     assert checkpoint["classes"] == ["NORMAL", "PNEUMONIA"]
     meta = json.loads((run_dir / "metadata.json").read_text())
     assert meta["best_epoch"] == 1 and len(meta["checkpoint_sha256"]) == 64
+    assert meta["class_weighting"] == "inverse_frequency_balanced"
+    assert sum(meta["class_counts"].values()) == meta["train_images"]
+    assert len(meta["training_dataset_fingerprint_sha256"]) == 64
+    assert meta["seed"] == 11
+    assert checkpoint["class_weighting"] == "inverse_frequency_balanced"
+    assert checkpoint["class_counts"] == list(meta["class_counts"].values())
+    assert len(checkpoint["training_dataset_fingerprint_sha256"]) == 64
     history = json.loads((run_dir / "training_history.json").read_text())
     assert len(history["train_loss"]) == 1 and len(history["val_loss"]) == 1
 
