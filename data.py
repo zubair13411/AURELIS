@@ -15,7 +15,6 @@ _STD = [0.229, 0.224, 0.225]
 def _build_transforms(image_size: int):
     train = transforms.Compose([
         transforms.Resize((image_size, image_size)),
-        transforms.RandomHorizontalFlip(p=0.5),
         transforms.ToTensor(),
         transforms.Normalize(_MEAN, _STD),
     ])
