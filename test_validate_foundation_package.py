@@ -14,12 +14,12 @@ def _write_json(path, data):
 
 
 def _make_package(root, data_dir):
-    for label in (\"NORMAL\", \"PNEUMONIA\"):
-        folder = data_dir / \"train\" / label
+    for label in ("NORMAL", "PNEUMONIA"):
+        folder = data_dir / "train" / label
         folder.mkdir(parents=True, exist_ok=True)
         for index in range(2):
-            (folder / f\"{index}.jpg\").write_bytes(f\"{label}-{index}\".encode())
-    dataset = UnlabelledImageFolder(data_dir / \"train\")
+            (folder / f"{index}.jpg").write_bytes(f"{label}-{index}".encode())
+    dataset = UnlabelledImageFolder(data_dir / "train")
     fingerprint = dataset_fingerprint(dataset.paths, dataset.root)
     method = "mae"
     foundation = root / "aurelis_vit_mae.pt"
