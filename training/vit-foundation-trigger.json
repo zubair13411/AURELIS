@@ -1,8 +1,8 @@
 {
-  "method": "mae",
+  "method": "dino",
   "epochs": 5,
   "batch_size": 32,
   "finetune_epochs": 10,
   "seed": 42,
-  "purpose": "Full training-split MAE pretraining, frozen probes, supervised ViT fine-tuning, and ONNX parity validation."
+  "purpose": "Full training-split DINO-inspired EMA teacher-student pretraining, frozen linear/k-NN probes, supervised ViT fine-tuning, ONNX parity and strict package validation."
 }
