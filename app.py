@@ -101,6 +101,7 @@ with st.expander("Additional Vision Transformer research tracks — MAE and DINO
         "- **Embedding evaluation:** training-only logistic linear probe and distance-weighted k-NN probe, plus effective-rank and class-geometry diagnostics.\n"
         "- **Transfer learning:** supervised ViT fine-tuning with training-subset class weights, internal validation checkpoint selection, and a separate test evaluation.\n"
         "- **Deployment artifact checks:** dynamic-batch ONNX export and CPU Runtime parity tests."
+        "- **Offline inference:** SHA-256/provenance-checked predictions from a saved ViT research checkpoint.\\n"
     )
     st.caption(
         "These are separate research pipelines. Their training does not run on the public Render inference service, "

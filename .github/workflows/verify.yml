@@ -44,3 +44,4 @@ jobs:
           python export_onnx.py --help
           python prepare_dataset.py --help
           python predict.py --help
+          python predict_vit.py --help
