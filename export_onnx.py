@@ -85,6 +85,7 @@ def export_checkpoint_to_onnx(
             "mean": [0.485, 0.456, 0.406], "std": [0.229, 0.224, 0.225],
         },
         "dynamic_batch": True, "opset_version": 17, "checkpoint": str(checkpoint_path),
+        "checkpoint_sha256": hashlib.sha256(Path(checkpoint_path).read_bytes()).hexdigest(),
         "checkpoint_epoch": checkpoint.get("epoch"), "onnx_sha256": digest,
         "parity_checks": parity_results, "exported_at": datetime.now(timezone.utc).isoformat(),
         "research_only": True,
