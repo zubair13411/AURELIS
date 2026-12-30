@@ -84,6 +84,10 @@ def run_training(
     run_dir = Path(output_dir) / "runs" / run_id
     checkpoint_dir = run_dir / "checkpoints"
     checkpoint_dir.mkdir(parents=True, exist_ok=False)
+    # A resumed run has a fresh output directory. Seed it with the previous best
+    # checkpoint so a non-improving continuation still produces a valid artifact.
+    if resume_payload is not None:
+        atomic_torch_save(resume_payload, checkpoint_dir / "best_model.pt")
     best_val_loss = float(resume_payload.get("best_validation_loss", float("inf"))) if resume_payload else float("inf")
     best_epoch = int(resume_payload.get("epoch", 0)) if resume_payload else 0
     history = (
