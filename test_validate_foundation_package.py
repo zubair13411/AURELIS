@@ -58,6 +58,8 @@ def _make_package(root, data_dir):
             "test_split_is_untouched_confirmatory_holdout": False,
             "protocol": "Test-split results are exploratory.",
             "checkpoint_sha256": classifier_digest,
+            "research_only": True,
+            "clinical_validation": False,
         },
     )
 

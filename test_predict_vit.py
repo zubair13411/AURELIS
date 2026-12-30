@@ -48,6 +48,8 @@ def make_vit_checkpoint(tmp_path):
                     "foundation_method": "Masked Autoencoder (MAE-style)",
                 },
                 "checkpoint_sha256": digest,
+                "research_only": True,
+                "clinical_validation": False,
             }
         ),
         encoding="utf-8",

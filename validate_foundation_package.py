@@ -117,6 +117,8 @@ def validate_foundation_package(
         raise ValueError("Fine-tuning report must identify the public test split as non-confirmatory.")
     if "exploratory" not in finetune.get("protocol", "").lower():
         raise ValueError("Fine-tuning report must identify test-split metrics as exploratory.")
+    if finetune.get("research_only") is not True or finetune.get("clinical_validation") is not False:
+        raise ValueError("Fine-tuning report must explicitly identify research-only, non-clinical status.")
 
     classifier_digest = hashlib.sha256(classifier_path.read_bytes()).hexdigest()
     if finetune.get("checkpoint_sha256") != classifier_digest:
