@@ -30,9 +30,11 @@ on:
     branches: [main]
     paths:
       - "training/vit-foundation-trigger.json"
+      - "training/vit-foundation-reprocess-trigger.json"
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: aurelis-vit-foundation-${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
@@ -67,6 +69,7 @@ jobs:
           DISPATCH_EPOCHS: ${{ github.event.inputs.epochs || '' }}
           DISPATCH_BATCH_SIZE: ${{ github.event.inputs.batch_size || '' }}
           DISPATCH_FINETUNE_EPOCHS: ${{ github.event.inputs.finetune_epochs || '' }}
+          DISPATCH_REUSE_RUN_ID: ""
         run: |
           python - <<'PY'
           import json
@@ -74,13 +77,17 @@ jobs:
           from pathlib import Path
 
           if os.environ["GITHUB_EVENT_NAME"] == "push":
-              config = json.loads(Path("training/vit-foundation-trigger.json").read_text(encoding="utf-8"))
+              reprocess_path = Path("training/vit-foundation-reprocess-trigger.json")
+              trigger_path = Path("training/vit-foundation-trigger.json")
+              config_path = reprocess_path if reprocess_path.is_file() else trigger_path
+              config = json.loads(config_path.read_text(encoding="utf-8"))
           else:
               config = {
                   "method": os.environ.get("DISPATCH_METHOD") or "mae",
                   "epochs": os.environ.get("DISPATCH_EPOCHS") or "5",
                   "batch_size": os.environ.get("DISPATCH_BATCH_SIZE") or "32",
                   "finetune_epochs": os.environ.get("DISPATCH_FINETUNE_EPOCHS") or "10",
+                  "reuse_run_id": os.environ.get("DISPATCH_REUSE_RUN_ID", ""),
               }
 
           method = str(config.get("method", "mae")).lower()
@@ -91,9 +98,12 @@ jobs:
               "epochs": int(config.get("epochs", 5)),
               "batch_size": int(config.get("batch_size", 32)),
               "finetune_epochs": int(config.get("finetune_epochs", 10)),
+              "reuse_run_id": str(config.get("reuse_run_id", "")).strip(),
           }
           if values["epochs"] < 1 or values["finetune_epochs"] < 1 or values["batch_size"] < 2:
               raise ValueError("epochs and finetune_epochs must be >=1; batch_size must be >=2")
+          if values["reuse_run_id"] and not values["reuse_run_id"].isdigit():
+              raise ValueError("reuse_run_id must be a numeric GitHub Actions run ID.")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
               for key, value in values.items():
                   output.write(f"{key}={value}" + chr(10))
@@ -102,7 +112,27 @@ jobs:
       - name: Prepare pinned public dataset
         run: python prepare_dataset.py --output data/chest_xray
 
+      - name: Download previous self-supervised checkpoint for downstream re-evaluation
+        if: steps.config.outputs.reuse_run_id != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: aurelis-vit-foundation-${{ steps.config.outputs.method }}
+          run-id: ${{ steps.config.outputs.reuse_run_id }}
+          github-token: ${{ github.token }}
+          path: reused-foundation-artifact
+
+      - name: Restore previous foundation checkpoint
+        if: steps.config.outputs.reuse_run_id != ''
+        env:
+          FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
+        run: |
+          test -s "reused-foundation-artifact/aurelis_vit_${FOUNDATION_METHOD}.pt"
+          mkdir -p models/foundation
+          cp "reused-foundation-artifact/aurelis_vit_${FOUNDATION_METHOD}.pt" models/foundation/
+          cp "reused-foundation-artifact/aurelis_vit_${FOUNDATION_METHOD}_metadata.json" models/foundation/ 2>/dev/null || true
+
       - name: Run selected ViT self-supervised pretraining
+        if: steps.config.outputs.reuse_run_id == ''
         env:
           FOUNDATION_METHOD: ${{ steps.config.outputs.method }}
           FOUNDATION_EPOCHS: ${{ steps.config.outputs.epochs }}
