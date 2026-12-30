@@ -116,7 +116,10 @@ def dataset_fingerprint(paths: list[Path], root: Path) -> str:
     digest = hashlib.sha256()
     for path in paths:
         stat = path.stat()
-        digest.update(f"{path.relative_to(root).as_posix()}\0{stat.st_size}\0".encode())
+        digest.update(f"{path.relative_to(root).as_posix()}\\0{stat.st_size}\\0".encode())
+        with path.open("rb") as image_file:
+            for chunk in iter(lambda: image_file.read(1024 * 1024), b""):
+                digest.update(chunk)
     return digest.hexdigest()
 
 
