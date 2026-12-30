@@ -39,6 +39,7 @@ jobs:
           python linear_probe.py --help
           python train_vit.py --help
           python export_onnx_vit.py --help
+          python validate_foundation_package.py --help
           python evaluate.py --help
           python export_onnx.py --help
           python prepare_dataset.py --help
