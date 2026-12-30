@@ -58,7 +58,7 @@ def test_mae_pretraining_saves_encoder_and_dataset_provenance(tmp_path):
     assert result["history"][0]["masked_reconstruction_loss"] > 0
     encoder = FoundationViTEncoder(**payload["encoder_config"])
     encoder.load_state_dict(payload["encoder_state_dict"], strict=True)
-    digest = hashlib.sha256(open(checkpoint_path, "rb").read()).hexdigest()
+    digest = hashlib.sha256(__import__("pathlib").Path(checkpoint_path).read_bytes()).hexdigest()
     assert digest == result["checkpoint_sha256"]
 
 
