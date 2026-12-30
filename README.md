@@ -38,6 +38,22 @@ The training scripts use a consistent repository-root import layout and are sepa
 
 An optional preparation script downloads the public Hugging Face mirror pinned to a specific dataset revision. The mirror reports 5,856 images: 5,216 train, 16 validation and 624 test rows, under CC-BY-4.0. The 16-image upstream validation split is retained separately; the trainer creates its own stratified validation subset from the training split and does not use test images during optimization.
 
+### 6. AURELIS Foundation Model Lab (SimCLR)
+
+The Foundation Model Lab adds self-supervised contrastive pretraining for a ResNet-18 image encoder. It creates two independently augmented views per training image and optimizes the symmetric NT-Xent objective without using class labels during representation learning. The augmentation pipeline intentionally avoids horizontal flipping to preserve radiographic laterality. The pretraining loader reads only the pinned dataset's training directory; validation and test directories are not exposed to the contrastive objective.
+
+The resulting checkpoint stores the encoder and projection-head weights, training configuration, per-epoch contrastive loss, a SHA-256 fingerprint of the pretraining image corpus, and a checkpoint checksum. The encoder can initialize the existing supervised classifier with `--foundation-checkpoint`; the downstream classifier is then selected using the existing internal validation split and evaluated separately on the untouched test split.
+
+Run self-supervised pretraining:
+
+    python foundation_model.py --data-dir data/chest_xray --output-dir models/foundation --epochs 5 --batch-size 32 --temperature 0.2 --seed 42
+
+Fine-tune a supervised classifier from the foundation encoder:
+
+    python train.py --data-dir data/chest_xray --epochs 10 --batch-size 32 --seed 42 --run-id aurelis-simclr-finetune --no-pretrained --foundation-checkpoint models/foundation/aurelis_resnet18_simclr.pt
+
+The automated `AURELIS foundation pretraining and evaluation` workflow performs dataset preparation, self-supervised pretraining, supervised fine-tuning, untouched-test evaluation, ONNX export/parity checks, and artifact packaging. The foundation checkpoint is a research representation, not a validated medical model. The public serving model is not automatically replaced.
+
 ## Training setup
 
 The live Render app uses requirements.txt only. Training and ONNX export dependencies are isolated in requirements-training.txt so PyTorch does not inflate or destabilize the public serving deployment.
