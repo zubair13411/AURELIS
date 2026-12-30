@@ -101,7 +101,7 @@ with st.expander("Additional Vision Transformer research tracks — MAE and DINO
         "- **DINO-inspired ViT:** student/EMA-teacher cross-view self-distillation.\n"
         "- **Embedding evaluation:** training-only logistic linear probe and distance-weighted k-NN probe, plus effective-rank and class-geometry diagnostics.\n"
         "- **Transfer learning:** supervised ViT fine-tuning with training-subset class weights, internal validation checkpoint selection, and a separate test evaluation.\n"
-        "- **Deployment artifact checks:** dynamic-batch ONNX export and CPU Runtime parity tests.\\n"
+        "- **Deployment artifact checks:** dynamic-batch ONNX export and CPU Runtime parity tests.\n"
         "- **Offline inference:** SHA-256/provenance-checked predictions from a saved ViT research checkpoint.\n"
         "- **Representation comparison:** rank encoders using internal validation only; public test metrics are excluded from selection.\n"
     )

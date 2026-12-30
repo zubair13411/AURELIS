@@ -45,4 +45,5 @@ jobs:
           python prepare_dataset.py --help
           python predict.py --help
           python predict_vit.py --help
+          python predict_vit_onnx.py --help
           python compare_foundation_reports.py --help
