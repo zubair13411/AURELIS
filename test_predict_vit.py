@@ -87,3 +87,12 @@ def test_vit_prediction_rejects_corrupt_image(tmp_path):
     corrupt_image.write_bytes(b"not an image")
     with pytest.raises(ValueError, match="Could not read input image"):
         predict_vit(corrupt_image, checkpoint_path)
+
+
+def test_vit_prediction_rejects_metadata_claiming_clinical_validation(tmp_path):
+    checkpoint_path, metadata_path = make_vit_checkpoint(tmp_path)
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    metadata["clinical_validation"] = True
+    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+    with pytest.raises(ValueError, match="research-only, non-clinical"):
+        load_vit_model(checkpoint_path)

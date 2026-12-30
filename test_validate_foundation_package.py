@@ -67,7 +67,11 @@ def _make_package(root, data_dir):
         root / "aurelis_vit_mae_finetuned.metadata.json",
         {
             "format": "aurelis-vit-onnx-v1",
+            "checkpoint_sha256": classifier_digest,
             "onnx_sha256": hashlib.sha256(onnx.read_bytes()).hexdigest(),
+            "dynamic_batch": True,
+            "onnx_graph_valid": True,
+            "runtime": "ONNX Runtime CPUExecutionProvider",
             "parity": {"1": {"passed": True}, "3": {"passed": True}},
         },
     )
@@ -121,3 +125,13 @@ def test_validate_foundation_package_rejects_training_data_fingerprint_mismatch(
     image_path.write_bytes(b"modified-after-pretraining")
     with pytest.raises(ValueError, match="fingerprint does not match"):
         validate_foundation_package(tmp_path, "mae", data_dir=data_dir)
+
+
+def test_validate_foundation_package_rejects_onnx_from_different_classifier(tmp_path):
+    _make_package(tmp_path, tmp_path / "dataset")
+    path = tmp_path / "aurelis_vit_mae_finetuned.metadata.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["checkpoint_sha256"] = "f" * 64
+    _write_json(path, data)
+    with pytest.raises(ValueError, match="does not match the fine-tuned classifier"):
+        validate_foundation_package(tmp_path, "mae")

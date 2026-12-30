@@ -124,6 +124,12 @@ def validate_foundation_package(
 
     if onnx_metadata.get("format") != "aurelis-vit-onnx-v1":
         raise ValueError("ONNX export metadata has an unsupported format.")
+    if onnx_metadata.get("checkpoint_sha256") != classifier_digest:
+        raise ValueError("ONNX export checkpoint SHA-256 does not match the fine-tuned classifier.")
+    if onnx_metadata.get("dynamic_batch") is not True or onnx_metadata.get("onnx_graph_valid") is not True:
+        raise ValueError("ONNX export must have a valid graph and dynamic-batch input.")
+    if onnx_metadata.get("runtime") != "ONNX Runtime CPUExecutionProvider":
+        raise ValueError("ONNX Runtime CPU validation metadata is missing.")
     if onnx_metadata.get("onnx_sha256") != hashlib.sha256(onnx_path.read_bytes()).hexdigest():
         raise ValueError("ONNX file SHA-256 does not match metadata.")
     parity = onnx_metadata.get("parity")
@@ -147,6 +153,8 @@ def validate_foundation_package(
         "finetuning_protocol_valid": True,
         "finetuning_checkpoint_sha256": classifier_digest,
         "onnx_sha256": onnx_metadata["onnx_sha256"],
+        "onnx_source_classifier_sha256_verified": True,
+        "onnx_graph_and_dynamic_batch_verified": True,
         "onnx_batch_1_and_3_parity_passed": True,
         "dataset_metadata_present": bool(dataset_metadata),
         "research_only": True,

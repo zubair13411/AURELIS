@@ -60,11 +60,16 @@ def load_vit_model(
         raise ValueError("ViT checkpoint SHA-256 does not match its training metadata.")
     if metadata.get("experiment_type") != "supervised_vit_foundation_finetuning":
         raise ValueError("Training metadata does not describe supervised ViT foundation fine-tuning.")
+    if metadata.get("research_only") is not True or metadata.get("clinical_validation") is not False:
+        raise ValueError("ViT training metadata must explicitly identify research-only, non-clinical status.")
     foundation = metadata.get("foundation")
     if not isinstance(foundation, dict) or foundation.get("foundation_format") not in {
         "aurelis-vit-mae-v1", "aurelis-vit-dino-v1"
     }:
         raise ValueError("Fine-tuned model has no supported MAE/DINO foundation provenance.")
+    checkpoint_foundation = payload.get("foundation_metadata")
+    if not isinstance(checkpoint_foundation, dict) or checkpoint_foundation.get("foundation_format") != foundation.get("foundation_format"):
+        raise ValueError("Classifier checkpoint and training metadata foundation provenance do not match.")
 
     encoder = FoundationViTEncoder(**encoder_config)
     model = ViTBinaryClassifier(encoder, num_classes=len(classes))
