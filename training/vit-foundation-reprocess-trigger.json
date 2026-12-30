@@ -1,0 +1,9 @@
+{
+  "method": "mae",
+  "epochs": 5,
+  "batch_size": 32,
+  "finetune_epochs": 10,
+  "seed": 42,
+  "reuse_run_id": "52825623684",
+  "purpose": "Re-run frozen probes, supervised fine-tuning, ONNX export, and strict full-package validation using the completed MAE checkpoint from the original full-dataset pretraining run."
+}
