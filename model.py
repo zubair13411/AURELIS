@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import hashlib
 import torch
 from torch import nn
 from torchvision import models
@@ -42,6 +43,7 @@ def load_foundation_encoder(model: nn.Module, checkpoint_path: str | Path) -> di
         )
     return {
         "foundation_checkpoint": str(path),
+        "foundation_checkpoint_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
         "foundation_method": payload.get("method"),
         "foundation_dataset_fingerprint_sha256": payload.get("dataset_fingerprint_sha256"),
         "foundation_epochs": payload.get("epochs"),
