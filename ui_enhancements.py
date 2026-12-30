@@ -38,12 +38,12 @@ def _theme_css(theme: str) -> str:
           --au-ink: #f3f1eb;
           --au-muted: #b3b7b4;
           --au-line: rgba(239,235,222,.13);
-          --au-accent: #c5ad79;
-          --au-accent-strong: #e0c895;
+          --au-accent: #9ca6ad;
+          --au-accent-strong: #e5e9eb;
           --au-shadow: 0 18px 48px rgba(0,0,0,.25);
           background:
-            radial-gradient(ellipse at 12% 4%, rgba(154,128,79,.13), transparent 33%),
-            radial-gradient(ellipse at 92% 18%, rgba(73,103,113,.10), transparent 28%),
+            radial-gradient(ellipse at 12% 4%, rgba(180,188,193,.10), transparent 33%),
+            radial-gradient(ellipse at 92% 18%, rgba(120,130,137,.09), transparent 28%),
             var(--au-bg) !important;
           color: var(--au-ink);
         }
@@ -68,18 +68,18 @@ def _theme_css(theme: str) -> str:
     return """
     <style>
     .stApp {
-      --au-bg: #f5f2ea;
-      --au-surface: rgba(255,255,255,.82);
-      --au-surface-2: #fffefa;
-      --au-ink: #202522;
-      --au-muted: #6c736d;
-      --au-line: rgba(35,43,37,.12);
-      --au-accent: #8b744b;
-      --au-accent-strong: #665334;
+      --au-bg: #f2f4f5;
+      --au-surface: rgba(255,255,255,.86);
+      --au-surface-2: #ffffff;
+      --au-ink: #171c20;
+      --au-muted: #6b747b;
+      --au-line: rgba(28,37,43,.13);
+      --au-accent: #68747d;
+      --au-accent-strong: #303a41;
       --au-shadow: 0 18px 48px rgba(53,48,35,.075);
       background:
-        radial-gradient(ellipse at 10% 3%, rgba(195,170,116,.20), transparent 34%),
-        radial-gradient(ellipse at 95% 16%, rgba(154,180,159,.15), transparent 29%),
+        radial-gradient(ellipse at 10% 3%, rgba(180,188,193,.18), transparent 34%),
+        radial-gradient(ellipse at 95% 16%, rgba(135,146,154,.12), transparent 29%),
         var(--au-bg) !important;
       color: var(--au-ink);
     }
@@ -245,6 +245,41 @@ hr { border-color: var(--au-line) !important; margin: 1.8rem 0 !important; }
   *, *::before, *::after { scroll-behavior:auto !important; animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   .aurelis-reveal { opacity:1 !important; transform:none !important; }
 }
+
+/* AURELIS editorial redesign: monochrome, asymmetrical, spacious and tactile. */
+.main .block-container{max-width:1580px;padding-top:1.25rem;padding-bottom:7rem}
+h1,h2,h3,h4{letter-spacing:-.055em!important}h2{margin-top:2.25rem!important;margin-bottom:.8rem!important}
+hr{margin:2.35rem 0!important}
+.aurelis-topnav{border-radius:5px!important;background:rgba(250,251,251,.9)!important;backdrop-filter:blur(22px);padding:.48rem .65rem}
+.aurelis-topnav a,.aurelis-topnav button{border-radius:3px!important;letter-spacing:.015em}
+.aurelis-topnav a[aria-current="location"]{background:rgba(92,104,113,.12)!important;color:#222a30!important}
+.aurelis-topnav a::after{height:2px;background:#64717a!important}
+.aurelis-overview-grid{grid-template-columns:1.22fr .92fr 1.02fr 1.1fr;gap:1rem;align-items:start;margin:1.15rem 0 1.5rem}
+.aurelis-overview-card{min-height:150px!important;border-radius:5px!important;padding:1.25rem!important;background:rgba(255,255,255,.76)!important}
+.aurelis-overview-card:nth-child(2){margin-top:1.25rem}.aurelis-overview-card:nth-child(4){margin-top:.65rem}
+.aurelis-overview-card:hover{transform:translateY(-6px) rotate(-.25deg)!important;border-color:rgba(76,88,97,.4)!important}
+.aurelis-card-icon{color:#58656e!important}.aurelis-card-title{letter-spacing:-.035em}
+.aurelis-step{border-radius:4px!important;background:rgba(255,255,255,.74)!important}
+.aurelis-step-number{border-radius:3px!important;background:#e8ebed!important;color:#303a40!important}
+.aurelis-side-link{border-radius:4px!important}.aurelis-side-link:hover{background:rgba(90,101,110,.10)!important;transform:translateX(5px)}
+.aurelis-side-icon{border-radius:3px!important;background:#e7eaec!important;color:#303a40!important}
+.stButton button,.stDownloadButton button,[data-testid="stPopover"] button{border-radius:4px!important;position:relative;overflow:hidden}
+.stButton button:hover,.stDownloadButton button:hover{box-shadow:0 14px 32px rgba(23,31,36,.13)!important}
+.stButton button::before,.stDownloadButton button::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.24),transparent 72%);opacity:0;transition:opacity .2s ease}
+.stButton button:hover::before,.stDownloadButton button:hover::before{opacity:1}
+[data-testid="stMetric"],[data-testid="stVerticalBlockBorderWrapper"],[data-testid="stExpander"],[data-testid="stAlert"]{border-radius:5px!important}
+[data-testid="stFileUploader"] section{border-radius:5px!important;background:linear-gradient(120deg,rgba(255,255,255,.75),rgba(229,233,235,.62))!important;border-color:rgba(82,94,102,.4)!important}
+[data-testid="stFileUploader"] section:hover{background:linear-gradient(120deg,#fff,#e6eaec)!important;border-color:#68747d!important}
+[data-testid="stTabs"] button{border-radius:3px!important}
+[data-testid="stDataFrame"],[data-testid="stTable"]{border-radius:5px!important}
+#aurelis-scroll-progress{height:2px!important;background:linear-gradient(90deg,#444e55,#aab2b7,#56616a)!important;box-shadow:none!important}
+#aurelis-backtop,#aurelis-command-fab{border-radius:4px!important;background:rgba(250,251,251,.94)!important;backdrop-filter:blur(16px)}
+.aurelis-reveal{transform:translate3d(0,22px,0) scale(.992)!important;filter:blur(2px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1),filter .7s ease!important}
+.aurelis-reveal.is-in{transform:translate3d(0,0,0) scale(1)!important;filter:blur(0)}
+@media(max-width:950px){.aurelis-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aurelis-overview-card:nth-child(2),.aurelis-overview-card:nth-child(4){margin-top:0}}
+@media(max-width:640px){.main .block-container{padding-left:.8rem;padding-right:.8rem}.aurelis-overview-grid{gap:.55rem}.aurelis-overview-card{min-height:126px!important;padding:.85rem!important}}
+@media(prefers-reduced-motion:reduce){.aurelis-reveal{filter:none!important;transform:none!important}}
+
 </style>
 """
 
@@ -449,6 +484,18 @@ _INTERACTION_SCRIPT = r"""
       doc.body.dataset.aurelisActiveNav = "1";
     }
   }
+  if (!doc.body.dataset.aurelisMagnetic) {
+    doc.addEventListener("pointermove", function(event) {
+      var target = event.target && event.target.closest
+        ? event.target.closest(".stButton button,.stDownloadButton button,.aurelis-overview-card,.aurelis-side-link,.aurelis-topnav a,[data-testid='stMetric']")
+        : null;
+      if (!target) return;
+      var rect = target.getBoundingClientRect();
+      target.style.setProperty("--mx", (event.clientX - rect.left) + "px");
+      target.style.setProperty("--my", (event.clientY - rect.top) + "px");
+    }, {passive:true});
+    doc.body.dataset.aurelisMagnetic = "1";
+  }
   installAurelisInteractions();
   var tries = 0;
   var timer = setInterval(function(){installAurelisInteractions();tries+=1;if(tries>12)clearInterval(timer);},650);
@@ -457,23 +504,131 @@ _INTERACTION_SCRIPT = r"""
 """
 
 
+_THREE_HERO = r'''
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Inter,"Segoe UI",sans-serif}
+.hero-frame{position:relative;width:100%;height:548px;overflow:hidden;border:1px solid rgba(35,42,47,.13);border-radius:28px;background:linear-gradient(112deg,#f7f8f8 0%,#eef0f1 51%,#e6e9eb 100%);isolation:isolate;box-shadow:0 28px 80px rgba(22,28,33,.09)}
+.hero-frame:before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 76% 42%,rgba(255,255,255,.95),transparent 34%),linear-gradient(90deg,rgba(255,255,255,.5),transparent 68%);pointer-events:none}
+.hero-grid{position:absolute;inset:0;z-index:0;opacity:.22;background-image:linear-gradient(rgba(60,68,74,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(60,68,74,.1) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,black,transparent 90%)}
+.hero-glow{position:absolute;width:480px;height:480px;right:5%;top:2%;z-index:0;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.92),rgba(190,198,204,.14) 50%,transparent 72%);filter:blur(3px);pointer-events:none}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:4;outline:none;touch-action:pan-y}
+.hero-copy{position:absolute;z-index:2;left:5.5%;top:13%;width:min(58%,690px);pointer-events:none;transform:translate3d(var(--copy-x,0),var(--copy-y,0),0);transition:transform .18s ease-out}
+.hero-kicker{display:flex;align-items:center;gap:12px;margin-bottom:24px;color:#586168;font:700 10px/1.2 "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase}
+.hero-kicker:before{content:"";width:28px;height:1px;background:#7d878e}
+.hero-title{margin:0;color:#14191d;font-size:clamp(3.25rem,7.4vw,7.35rem);line-height:.82;letter-spacing:-.095em;font-weight:850;text-transform:uppercase;max-width:8ch}
+.hero-title span{color:#879097}.hero-lead{max-width:340px;margin:23px 0 0;color:#5c656c;font-size:14px;line-height:1.7;font-weight:450}
+.hero-actions{display:flex;align-items:center;gap:15px;margin-top:25px;pointer-events:auto}
+.hero-cta{display:inline-flex;align-items:center;gap:19px;padding:13px 17px;border:1px solid #1e252a;border-radius:4px;background:#1b2227;color:#f4f5f5;font-size:11px;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
+.hero-cta:hover{transform:translateY(-3px);background:#343d43;box-shadow:0 12px 30px rgba(20,26,30,.2)}.hero-cta span{font-size:15px}
+.hero-hint{color:#707a81;font:600 9px/1.4 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
+.hero-wordmark{position:absolute;z-index:1;left:3.2%;bottom:2.5%;color:rgba(41,49,55,.065);font-size:clamp(4.1rem,12.4vw,12rem);font-weight:900;letter-spacing:-.105em;line-height:.8;white-space:nowrap;pointer-events:none;transform:translate3d(var(--word-x,0),var(--word-y,0),0)}
+.hero-index{position:absolute;z-index:5;right:3.2%;top:6%;color:#626d74;font:600 9px/1.4 "IBM Plex Mono",monospace;letter-spacing:.16em;text-align:right;pointer-events:none}
+.hero-index strong{display:block;margin-top:7px;color:#252d32;font-size:17px;font-weight:500;letter-spacing:-.03em}
+.hero-foot{position:absolute;z-index:5;right:3.2%;bottom:5%;color:#7b858c;font:600 9px/1.5 "IBM Plex Mono",monospace;letter-spacing:.14em;text-align:right;pointer-events:none}
+.hero-cursor{position:absolute;z-index:1;inset:0;pointer-events:none;background:radial-gradient(260px circle at var(--mx,76%) var(--my,42%),rgba(255,255,255,.75),transparent 75%)}
+.hero-fallback{position:absolute;right:8%;top:15%;width:35%;height:70%;border:14px solid #aab2b8;border-radius:48%;box-shadow:inset 0 0 0 9px #e3e7e9,0 25px 50px rgba(31,39,45,.16);opacity:.35}
+.hero-fallback:after{content:"";position:absolute;left:45%;top:75%;width:150%;height:16px;border-radius:8px;background:#aab2b8;transform:rotate(-8deg)}
+@media(max-width:760px){.hero-frame{height:570px;border-radius:18px}.hero-copy{left:6%;top:10%;width:82%}.hero-kicker{margin-bottom:18px;font-size:9px}.hero-title{font-size:clamp(3.1rem,14vw,5.8rem);max-width:7ch}.hero-lead{font-size:12px;max-width:270px;margin-top:17px}.hero-actions{margin-top:17px}.hero-index{top:auto;bottom:15%;right:5%;font-size:8px}.hero-foot{display:none}.hero-wordmark{left:4%;bottom:5%;font-size:clamp(4.2rem,17vw,7rem)}#hero-canvas{opacity:.9}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head><body>
+<section class="hero-frame" id="aurelis-hero"><div class="hero-grid"></div><div class="hero-glow"></div><div class="hero-cursor"></div>
+<div class="hero-copy" id="hero-copy"><div class="hero-kicker">AURELIS &nbsp; / &nbsp; MEDICAL IMAGE RESEARCH</div>
+<h1 class="hero-title">IMAGE<br>INTELLIGENCE<span>.</span></h1>
+<p class="hero-lead">A precision-built research workspace for exploring medical imaging, visual explanations and reproducible analysis.</p>
+<div class="hero-actions"><button class="hero-cta" id="hero-explore" type="button">EXPLORE WORKSPACE <span>↘</span></button><span class="hero-hint">SCROLL TO DECONSTRUCT</span></div></div>
+<div class="hero-wordmark" id="hero-wordmark">AURELIS</div><div class="hero-index">RESEARCH CONSOLE<strong>01 / 06</strong></div><div class="hero-foot">XRAY SYSTEMS<br>FORM / FUNCTION / LIGHT</div>
+<div class="hero-fallback" id="hero-fallback"></div><canvas id="hero-canvas" aria-label="Interactive three-dimensional radiology equipment study" role="img"></canvas></section>
+<script type="module">
+import * as THREE from "three";
+import {RGBELoader} from "three/addons/loaders/RGBELoader.js";
+import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
+const frame=document.getElementById("aurelis-hero"),canvas=document.getElementById("hero-canvas"),fallback=document.getElementById("hero-fallback");
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));let renderer,scene,camera,animationId,resizeObserver;
+try{
+renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.setSize(frame.clientWidth,frame.clientHeight,false);
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(34,frame.clientWidth/frame.clientHeight,.1,100);camera.position.set(0,.35,8.4);camera.lookAt(.85,0,0);
+const pmrem=new THREE.PMREMGenerator(renderer);const room=new RoomEnvironment();scene.environment=pmrem.fromScene(room).texture;room.dispose();
+new RGBELoader().load("https://threejs.org/examples/textures/equirectangular/royal_esplanade_1k.hdr",texture=>{texture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=pmrem.fromEquirectangular(texture).texture;texture.dispose();},undefined,()=>{});
+scene.add(new THREE.HemisphereLight(0xf7f9fb,0x5c646b,1.15));
+const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(-3,5,7);scene.add(key);
+const rim=new THREE.DirectionalLight(0xcbd5dc,2.6);rim.position.set(5,2,-4);scene.add(rim);
+const low=new THREE.DirectionalLight(0xffffff,1.1);low.position.set(0,-4,5);scene.add(low);
+const brushed=new THREE.MeshPhysicalMaterial({color:0xaeb7bd,metalness:.94,roughness:.22,clearcoat:.8,clearcoatRoughness:.16,envMapIntensity:1.7});
+const chrome=new THREE.MeshPhysicalMaterial({color:0xe2e6e8,metalness:1,roughness:.12,clearcoat:1,envMapIntensity:2});
+const graphite=new THREE.MeshPhysicalMaterial({color:0x252d33,metalness:.82,roughness:.28,clearcoat:.5,envMapIntensity:1.4});
+const ceramic=new THREE.MeshPhysicalMaterial({color:0xdce1e4,metalness:.28,roughness:.3,clearcoat:.9,envMapIntensity:1.2});
+const glass=new THREE.MeshPhysicalMaterial({color:0x59656d,metalness:.68,roughness:.16,transmission:.08,transparent:true,opacity:.94,envMapIntensity:1.6});
+const emissive=new THREE.MeshStandardMaterial({color:0xe9f0f3,emissive:0xe9f0f3,emissiveIntensity:1.8,metalness:.4,roughness:.22});
+const equipment=new THREE.Group();equipment.position.set(1.35,0,0);scene.add(equipment);
+const gantry=new THREE.Group();equipment.add(gantry);
+gantry.add(new THREE.Mesh(new THREE.TorusGeometry(1.22,.19,28,128),brushed));
+const frontTrim=new THREE.Mesh(new THREE.TorusGeometry(1.205,.036,18,128),chrome);frontTrim.position.z=.16;gantry.add(frontTrim);
+const innerTrim=new THREE.Mesh(new THREE.TorusGeometry(.99,.052,20,128),graphite);innerTrim.position.z=.02;gantry.add(innerTrim);
+const bore=new THREE.Mesh(new THREE.CylinderGeometry(1.01,1.01,.35,96,1,true),glass);bore.rotation.x=Math.PI/2;gantry.add(bore);
+const rearTrim=new THREE.Mesh(new THREE.TorusGeometry(1.19,.025,16,128),chrome);rearTrim.position.z=-.19;gantry.add(rearTrim);
+const crown=new THREE.Mesh(new THREE.BoxGeometry(.62,.17,.52),graphite);crown.position.set(0,1.2,0);gantry.add(crown);
+for(const x of [-1.2,1.2]){const housing=new THREE.Mesh(new THREE.BoxGeometry(.25,.5,.48),graphite);housing.position.set(x,.02,0);gantry.add(housing);}
+for(let i=0;i<12;i++){const a=i/12*Math.PI*2,pin=new THREE.Mesh(new THREE.SphereGeometry(.025,12,12),i%3===0?emissive:chrome);pin.position.set(Math.cos(a)*1.215,Math.sin(a)*1.215,.225);gantry.add(pin);}
+const table=new THREE.Group();equipment.add(table);
+const top=new THREE.Mesh(new THREE.BoxGeometry(.84,.105,2.65),ceramic);top.position.set(0,-1.13,1.12);table.add(top);
+const rail=new THREE.Mesh(new THREE.BoxGeometry(.72,.09,2.38),graphite);rail.position.set(0,-1.23,1.05);table.add(rail);
+const pedestal=new THREE.Mesh(new THREE.BoxGeometry(.52,.62,.58),brushed);pedestal.position.set(0,-1.56,.1);table.add(pedestal);
+const foot=new THREE.Mesh(new THREE.BoxGeometry(.9,.1,.72),graphite);foot.position.set(0,-1.88,.1);table.add(foot);
+const cassette=new THREE.Group();equipment.add(cassette);
+cassette.add(new THREE.Mesh(new THREE.BoxGeometry(.62,.88,.085),graphite));
+cassette.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(.64,.9,.09)),chrome));
+const film=new THREE.Mesh(new THREE.PlaneGeometry(.48,.68),new THREE.MeshBasicMaterial({color:0xc3cbd0,transparent:true,opacity:.34}));film.position.z=.048;cassette.add(film);
+for(let i=0;i<5;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(.34,.012,.008),chrome);line.position.set(0,.23-i*.11,.056);cassette.add(line);}
+cassette.position.set(.95,1.42,.36);cassette.rotation.set(.12,-.16,-.24);
+const stethoscope=new THREE.Group();equipment.add(stethoscope);
+const rubber=new THREE.MeshPhysicalMaterial({color:0x30383e,metalness:.46,roughness:.32,clearcoat:.7});
+const path=new THREE.CatmullRomCurve3([new THREE.Vector3(-.36,.48,0),new THREE.Vector3(-.57,.78,0),new THREE.Vector3(-.92,.82,0),new THREE.Vector3(-1.12,.56,0),new THREE.Vector3(-1.06,.08,0),new THREE.Vector3(-.82,-.25,0),new THREE.Vector3(-.34,-.37,0),new THREE.Vector3(.02,-.17,0)]);
+stethoscope.add(new THREE.Mesh(new THREE.TubeGeometry(path,88,.035,12,false),rubber));
+const arm=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.33,16),chrome);arm.position.set(-.38,.58,.02);arm.rotation.z=-.4;stethoscope.add(arm);
+const armB=arm.clone();armB.position.x=-.6;armB.rotation.z=.4;stethoscope.add(armB);
+const ear=new THREE.Mesh(new THREE.SphereGeometry(.075,20,16),graphite);ear.position.set(-.25,.72,.02);stethoscope.add(ear);
+const earB=ear.clone();earB.position.x=-.73;stethoscope.add(earB);
+const chest=new THREE.Group(),disc=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,.09,48),chrome);disc.rotation.x=Math.PI/2;chest.add(disc);
+const center=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.095,48),graphite);center.rotation.x=Math.PI/2;center.position.z=.04;chest.add(center);
+const chestEdge=new THREE.Mesh(new THREE.TorusGeometry(.16,.018,12,48),emissive);chestEdge.position.z=.055;chest.add(chestEdge);
+chest.position.set(.05,-.2,.02);stethoscope.add(chest);stethoscope.position.set(1.7,-.92,.52);stethoscope.scale.setScalar(.72);stethoscope.rotation.z=-.2;
+const points=[];for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,r=2.1+Math.random()*1.2;points.push(Math.cos(a)*r,Math.sin(a)*r*.7,(Math.random()-.5)*1.8);}
+const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
+const particles=new THREE.Points(pg,new THREE.PointsMaterial({color:0x88949b,size:.018,transparent:true,opacity:.5}));particles.position.x=.95;scene.add(particles);
+let tx=0,ty=0,px=0,py=0,explode=0;
+frame.addEventListener("pointermove",e=>{const r=frame.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*2;ty=((e.clientY-r.top)/r.height-.5)*2;frame.style.setProperty("--mx",(e.clientX-r.left)/r.width*100+"%");frame.style.setProperty("--my",(e.clientY-r.top)/r.height*100+"%");});
+frame.addEventListener("pointerleave",()=>{tx=0;ty=0;});
+function readScroll(){try{const parent=window.parent,rect=window.frameElement.getBoundingClientRect(),p=parent.scrollY||parent.document.documentElement.scrollTop||0,h=parent.innerHeight||700;explode=clamp((h-rect.top-.08*(h+rect.height))/(.78*(h+rect.height)),0,1);}catch(e){explode=0;}
+document.getElementById("hero-copy").style.setProperty("--copy-y",(-explode*34)+"px");document.getElementById("hero-wordmark").style.setProperty("--word-y",(explode*24)+"px");}
+try{window.parent.addEventListener("scroll",readScroll,{passive:true});window.parent.addEventListener("resize",readScroll);}catch(e){}
+readScroll();
+document.getElementById("hero-explore").addEventListener("click",()=>{try{const target=window.parent.document.getElementById("aurelis-upload");if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}});
+function resize(){const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.z=w<650?10:8.4;camera.lookAt(w<650?1.1:.85,0,0);}
+resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);resize();fallback.style.display="none";
+function animate(){animationId=requestAnimationFrame(animate);px+=(tx-px)*.045;py+=(ty-py)*.045;const spin=performance.now()*.00013;
+equipment.rotation.y=px*.15+Math.sin(spin)*.045;equipment.rotation.x=-py*.09+Math.sin(spin*.7)*.018;
+gantry.rotation.y=px*.11+explode*.26;gantry.position.y=.12+explode*.54;
+table.position.z=explode*.58;table.position.y=explode*.18;
+cassette.position.x=.95+explode*.7;cassette.position.y=1.42+explode*.35;cassette.rotation.z=-.24-explode*.16;
+stethoscope.position.x=1.7+explode*.72;stethoscope.position.y=-.92-explode*.46;stethoscope.rotation.z=-.2+explode*.18;
+particles.rotation.z=spin*.16+px*.025;camera.position.x=.85+px*.22;camera.position.y=.35-py*.15+explode*.08;camera.lookAt(.85,0,0);renderer.render(scene,camera);}
+animate();
+window.addEventListener("beforeunload",()=>{cancelAnimationFrame(animationId);resizeObserver.disconnect();renderer.dispose();pmrem.dispose();});
+}catch(error){canvas.style.display="none";fallback.style.display="block";}
+</script></body></html>
+'''
+
+
 def render_header() -> None:
-    left, right = st.columns([6.5, 1.5], vertical_alignment="center")
-    with left:
-        st.markdown('<div class="aurelis-brandline">Research workspace · Image intelligence</div>', unsafe_allow_html=True)
-        st.title("AURELIS")
-        st.subheader("Experimental Chest X-ray Classification")
-        st.markdown(
-            '<div class="aurelis-hero-copy">A focused workspace for image workflows, model explanations, calibration exploration, and research reporting.</div>'
-            '<div class="aurelis-hero-pills"><span class="aurelis-pill">RESEARCH WORKSPACE</span><span class="aurelis-pill">BATCH WORKFLOW</span><span class="aurelis-pill">EXPLAINABILITY</span><span class="aurelis-pill">REPORTING</span></div>',
-            unsafe_allow_html=True,
-        )
-    with right:
-        current = st.session_state.get("aurelis_theme", "light")
-        label = "☾ Dark mode" if current == "light" else "☼ Light mode"
-        if st.button(label, key="aurelis_theme_toggle", use_container_width=True, help="Switch the website appearance"):
-            st.session_state["aurelis_theme"] = "dark" if current == "light" else "light"
-            st.rerun()
+    """Render the editorial hero and its browser-only 3D medical-equipment study."""
+    st.subheader("Experimental Chest X-ray Classification")
+    st.components.v1.html(_THREE_HERO, height=566, scrolling=False)
     st.warning("Research use only — not for diagnosis, treatment, or medical triage.")
 
 
