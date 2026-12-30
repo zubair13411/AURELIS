@@ -12,6 +12,7 @@ from foundation_model import (
     pretrain_foundation,
 )
 from model import build_model, load_foundation_encoder
+from train import run_training
 
 
 def make_train_images(root):
@@ -92,3 +93,41 @@ def test_foundation_encoder_loads_into_classifier_and_rejects_bad_format(tmp_pat
     torch.save({"format": "unknown"}, invalid)
     with pytest.raises(ValueError, match="Unsupported"):
         load_foundation_encoder(target, invalid)
+
+
+
+def test_supervised_training_initializes_from_foundation_checkpoint(tmp_path):
+    data_dir = tmp_path / "dataset"
+    make_train_images(data_dir)
+    for label, color in [("NORMAL", (45, 85, 125)), ("PNEUMONIA", (185, 95, 55))]:
+        folder = data_dir / "test" / label
+        folder.mkdir(parents=True, exist_ok=True)
+        for index in range(2):
+            Image.new("RGB", (48, 48), tuple(min(255, c + index) for c in color)).save(folder / f"{index}.jpg")
+
+    source = SimCLRResNet18()
+    checkpoint_path = tmp_path / "foundation.pt"
+    torch.save({
+        "format": "aurelis-simclr-resnet18-v1",
+        "architecture": "ResNet-18",
+        "method": "SimCLR with NT-Xent",
+        "encoder_state_dict": source.encoder.state_dict(),
+        "dataset_fingerprint_sha256": "c" * 64,
+        "epochs": 1,
+    }, checkpoint_path)
+
+    result = run_training(
+        data_dir=data_dir,
+        output_dir=tmp_path / "artifacts",
+        epochs=1,
+        batch_size=2,
+        val_fraction=0.25,
+        seed=23,
+        pretrained=False,
+        run_id="foundation-transfer-smoke",
+        foundation_checkpoint=checkpoint_path,
+        device_override="cpu",
+    )
+    assert result["metadata"]["foundation_metadata"]["foundation_method"] == "SimCLR with NT-Xent"
+    trained = torch.load(result["checkpoint_path"], map_location="cpu", weights_only=False)
+    assert trained["foundation_metadata"]["foundation_epochs"] == 1
