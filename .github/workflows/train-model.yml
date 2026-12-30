@@ -1,0 +1,77 @@
+name: AURELIS full-dataset training
+
+on:
+  workflow_dispatch:
+    inputs:
+      epochs:
+        description: Training epochs
+        required: true
+        default: "10"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "training/trigger.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurelis-full-dataset-training
+  cancel-in-progress: false
+
+jobs:
+  train-evaluate-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install CPU-only PyTorch and research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements-training.txt
+
+      - name: Prepare pinned public dataset
+        run: python prepare_dataset.py --output data/chest_xray
+
+      - name: Train ResNet-18 on the complete training split
+        env:
+          TRAIN_EPOCHS: ${{ github.event.inputs.epochs || '10' }}
+        run: |
+          python train.py --data-dir data/chest_xray --output-dir models --epochs "$TRAIN_EPOCHS" --batch-size 32 --seed 42 --run-id aurelis-full-dataset-seed42
+
+      - name: Evaluate on the untouched test split
+        run: |
+          python evaluate.py --checkpoint models/runs/aurelis-full-dataset-seed42/checkpoints/best_model.pt --data-dir data/chest_xray --output outputs/full-dataset-evaluation.json
+
+      - name: Export ONNX and verify runtime parity
+        run: |
+          python export_onnx.py --checkpoint models/runs/aurelis-full-dataset-seed42/checkpoints/best_model.pt --output outputs/aurelis_resnet18_trained.onnx --metadata outputs/aurelis_resnet18_trained.metadata.json
+
+      - name: Assemble reproducibility package
+        if: always()
+        run: |
+          mkdir -p outputs/reproducibility
+          cp -r models/runs/aurelis-full-dataset-seed42 outputs/reproducibility/training-run 2>/dev/null || true
+          cp outputs/full-dataset-evaluation.json outputs/reproducibility/ 2>/dev/null || true
+          cp outputs/aurelis_resnet18_trained.onnx outputs/reproducibility/ 2>/dev/null || true
+          cp outputs/aurelis_resnet18_trained.metadata.json outputs/reproducibility/ 2>/dev/null || true
+          cp data/chest_xray/dataset_metadata.json outputs/reproducibility/ 2>/dev/null || true
+
+      - name: Upload training, evaluation, and ONNX artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelis-full-dataset-training
+          path: outputs/reproducibility/
+          if-no-files-found: warn
+          retention-days: 30
