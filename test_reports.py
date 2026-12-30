@@ -51,3 +51,14 @@ def test_report_builder_enforces_record_limit():
 def test_csv_escapes_spreadsheet_formulas():
     report = build_research_report(title="=unsafe", experiment_type="test", source="input.csv", summary={"label": "=1+1"})
     assert "'=1+1" in report_to_csv(report).decode("utf-8-sig")
+
+
+def test_csv_export_includes_full_report_provenance():
+    rows = list(csv.DictReader(io.StringIO(report_to_csv(sample_report()).decode("utf-8-sig"))))
+    metadata = {row["field"]: row["value"] for row in rows if row["section"] == "metadata"}
+    assert metadata["report_schema_version"] == "1.0"
+    assert metadata["project"] == "AURELIS"
+    assert metadata["title"] == "AURELIS benchmark report"
+    assert metadata["experiment_type"] == "independent_model_benchmark"
+    assert metadata["source"] == "final_metrics.json"
+    assert metadata["generated_at"].endswith("+00:00")
