@@ -1,0 +1,89 @@
+name: AURELIS foundation pretraining and evaluation
+
+on:
+  workflow_dispatch:
+    inputs:
+      foundation_epochs:
+        description: Self-supervised pretraining epochs
+        required: true
+        default: "5"
+        type: string
+      finetune_epochs:
+        description: Supervised fine-tuning epochs
+        required: true
+        default: "10"
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "training/foundation-trigger.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurelis-foundation-training
+  cancel-in-progress: false
+
+jobs:
+  foundation-pretrain-finetune:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install CPU-only PyTorch and research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements-training.txt
+
+      - name: Prepare pinned public dataset
+        run: python prepare_dataset.py --output data/chest_xray
+
+      - name: Self-supervised SimCLR foundation pretraining
+        env:
+          FOUNDATION_EPOCHS: ${{ github.event.inputs.foundation_epochs || '5' }}
+        run: |
+          python foundation_model.py --data-dir data/chest_xray --output-dir models/foundation --epochs "$FOUNDATION_EPOCHS" --batch-size 32 --temperature 0.2 --seed 42
+
+      - name: Supervised fine-tuning from foundation encoder
+        env:
+          FINETUNE_EPOCHS: ${{ github.event.inputs.finetune_epochs || '10' }}
+        run: |
+          python train.py --data-dir data/chest_xray --output-dir models --epochs "$FINETUNE_EPOCHS" --batch-size 32 --seed 42 --run-id aurelis-simclr-finetune-seed42 --no-pretrained --foundation-checkpoint models/foundation/aurelis_resnet18_simclr.pt
+
+      - name: Evaluate on untouched test split
+        run: |
+          python evaluate.py --checkpoint models/runs/aurelis-simclr-finetune-seed42/checkpoints/best_model.pt --data-dir data/chest_xray --output outputs/foundation-test-evaluation.json
+
+      - name: Export ONNX and verify runtime parity
+        run: |
+          python export_onnx.py --checkpoint models/runs/aurelis-simclr-finetune-seed42/checkpoints/best_model.pt --output outputs/aurelis_simclr_finetuned.onnx --metadata outputs/aurelis_simclr_finetuned.metadata.json
+
+      - name: Assemble foundation reproducibility package
+        if: always()
+        run: |
+          mkdir -p outputs/aurelis-foundation-reproducibility
+          cp -r models/foundation outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
+          cp -r models/runs/aurelis-simclr-finetune-seed42 outputs/aurelis-foundation-reproducibility/fine-tuning-run 2>/dev/null || true
+          cp outputs/foundation-test-evaluation.json outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
+          cp outputs/aurelis_simclr_finetuned.onnx outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
+          cp outputs/aurelis_simclr_finetuned.metadata.json outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
+          cp data/chest_xray/dataset_metadata.json outputs/aurelis-foundation-reproducibility/ 2>/dev/null || true
+
+      - name: Upload foundation model, fine-tuning, evaluation and ONNX artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelis-foundation-model-lab
+          path: outputs/aurelis-foundation-reproducibility/
+          if-no-files-found: warn
+          retention-days: 30
