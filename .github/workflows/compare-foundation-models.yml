@@ -1,0 +1,104 @@
+name: AURELIS Foundation Model Comparison
+
+on:
+  workflow_dispatch:
+    inputs:
+      mae_run_id:
+        description: Successful MAE package-validation workflow run ID
+        required: true
+        type: string
+      dino_run_id:
+        description: Successful DINO package-validation workflow run ID
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: aurelis-foundation-compare-\${{ github.event.inputs.mae_run_id }}-\${{ github.event.inputs.dino_run_id }}
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Validate source run IDs
+        env:
+          MAE_RUN_ID: \${{ github.event.inputs.mae_run_id }}
+          DINO_RUN_ID: \${{ github.event.inputs.dino_run_id }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+
+          mae = os.environ["MAE_RUN_ID"]
+          dino = os.environ["DINO_RUN_ID"]
+          if not re.fullmatch(r"[0-9]{5,20}", mae):
+              raise ValueError("MAE run ID must be a numeric Actions run ID.")
+          if not re.fullmatch(r"[0-9]{5,20}", dino):
+              raise ValueError("DINO run ID must be a numeric Actions run ID.")
+          if mae == dino:
+              raise ValueError("MAE and DINO must come from different workflow runs.")
+          PY
+
+      - name: Download validated MAE experiment package
+        uses: actions/download-artifact@v4
+        with:
+          name: aurelis-vit-foundation-mae
+          run-id: \${{ github.event.inputs.mae_run_id }}
+          github-token: \${{ github.token }}
+          path: mae-artifact
+
+      - name: Download validated DINO experiment package
+        uses: actions/download-artifact@v4
+        with:
+          name: aurelis-vit-foundation-dino
+          run-id: \${{ github.event.inputs.dino_run_id }}
+          github-token: \${{ github.token }}
+          path: dino-artifact
+
+      - name: Require successful package validation from both source runs
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          for method in ("mae", "dino"):
+              path = Path(f"{method}-artifact/package-validation.json")
+              if not path.is_file():
+                  raise FileNotFoundError(f"Missing validated package report: {path}")
+              report = json.loads(path.read_text(encoding="utf-8"))
+              if report.get("validated") is not True or report.get("method") != method:
+                  raise ValueError(f"{method.upper()} source package was not validated.")
+              if report.get("clinical_validation") is not False:
+                  raise ValueError(f"{method.upper()} package has an invalid clinical status.")
+          PY
+
+      - name: Compare frozen encoders using validation metrics only
+        run: |
+          mkdir -p outputs
+          python compare_foundation_reports.py \
+            mae-artifact/aurelis_vit_mae_linear_probe.json \
+            dino-artifact/aurelis_vit_dino_linear_probe.json \
+            --output outputs/foundation-comparison.json
+          cp mae-artifact/package-validation.json outputs/mae-package-validation.json
+          cp dino-artifact/package-validation.json outputs/dino-package-validation.json
+
+      - name: Upload foundation comparison report
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelis-foundation-mae-dino-comparison
+          path: outputs/
+          if-no-files-found: error
+          retention-days: 30
