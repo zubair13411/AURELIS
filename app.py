@@ -94,6 +94,22 @@ st.download_button(
 )
 st.info("Research and education only. These benchmark outputs are not clinically validated and must not be used for diagnosis, treatment, or triage.")
 
+with st.expander("Additional Vision Transformer research tracks — MAE and DINO-inspired"):
+    st.markdown(
+        "- **MAE-style ViT:** masked image-patch reconstruction for self-supervised representation learning.\n"
+        "- **DINO-inspired ViT:** student/EMA-teacher cross-view self-distillation.\n"
+        "- **Embedding evaluation:** training-only logistic linear probe and distance-weighted k-NN probe.\n"
+        "- **Transfer learning:** supervised ViT fine-tuning with training-subset class weights, internal validation checkpoint selection, and a separate test evaluation.\n"
+        "- **Deployment artifact checks:** dynamic-batch ONNX export and CPU Runtime parity tests."
+    )
+    st.caption(
+        "These are separate research pipelines. Their training does not run on the public Render inference service, "
+        "and their checkpoints do not automatically replace the published ResNet-18 serving model."
+    )
+    st.markdown(
+        "[Open the reproducible MAE/DINO training workflow](https://github.com/zubair13411/AURELIS/actions/workflows/foundation-vit-variants.yml)"
+    )
+
 uploaded_files = st.file_uploader(
     "Upload Chest X-ray images or ZIP archives", type=["jpg", "jpeg", "png", "zip"],
     accept_multiple_files=True,
