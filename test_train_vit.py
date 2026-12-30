@@ -75,6 +75,8 @@ def test_vit_finetuning_initializes_from_foundation_encoder(
     assert metadata["training_images"] == 6
     assert metadata["test_split_metrics"]["images"] == 4
     assert metadata["best_epoch"] == 1
+    assert metadata["test_split_is_untouched_confirmatory_holdout"] is False
+    assert "exploratory" in metadata["protocol"]
     checkpoint = torch.load(
         result["checkpoint_path"], map_location="cpu", weights_only=False
     )

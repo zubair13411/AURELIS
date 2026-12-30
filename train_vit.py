@@ -270,7 +270,9 @@ def run_vit_finetuning(
             "The entire ViT encoder and classifier head are fine-tuned using only the "
             "internal supervised training subset. Inverse-frequency class weights are "
             "derived only from that subset. The checkpoint is selected by internal "
-            "validation loss. The test split is evaluated once after checkpoint selection."
+            "validation loss. The test split is evaluated once after checkpoint selection. "
+            "The public dataset test split was inspected in earlier AURELIS experiments, "
+            "so it is not an untouched confirmatory holdout; these results are exploratory."
         ),
         "research_only": True,
         "test_split_is_untouched_confirmatory_holdout": False,

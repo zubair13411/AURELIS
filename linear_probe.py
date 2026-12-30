@@ -133,8 +133,8 @@ def evaluate_linear_probe(
         "knn_validation_metrics": _metrics(knn, val_x, val_y),
         "knn_test_split_metrics": _metrics(knn, test_x, test_y),
         "protocol": (
-            "The encoder is frozen. The logistic probe is fitted only on the internal "
-            "training split. Validation and test splits are evaluation-only. The public "
+            "The encoder is frozen. Both logistic and k-NN probes are fitted only on the "
+            "internal training split. Validation and test splits are evaluation-only. The public "
             "test split was inspected in earlier AURELIS experiments, so it is not an "
             "untouched confirmatory holdout; these metrics are exploratory only. "
             "Test results must not be used for model or hyperparameter selection."
