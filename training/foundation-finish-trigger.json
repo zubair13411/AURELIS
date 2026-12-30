@@ -7,7 +7,11 @@
   "training_objective": "inverse_frequency_balanced_cross_entropy",
   "requires_linear_probe": true,
   "requires_supervised_finetuning": true,
-  "requires_untouched_test_evaluation": true,
+  "requires_untouched_test_evaluation": false,
   "requires_onnx_parity": true,
-  "reason": "The first unweighted fine-tuning run showed low NORMAL specificity on the untouched test split. Compare a training-only class-balanced objective without tuning on test labels."
+  "reason": "Repeat the full class-balanced SimCLR transfer run using current provenance instrumentation, verify exact train-subset class weights and fingerprint, label the previously inspected test split exploratory, then require strict package validation before artifact upload.",
+  "requires_exploratory_test_evaluation": true,
+  "requires_strict_package_validation": true,
+  "validation_command": "python validate_simclr_package.py --package-dir outputs/aurelis-foundation-completion --data-dir data/chest_xray --output outputs/aurelis-foundation-completion/package-validation.json",
+  "expected_foundation_checkpoint_sha256": "49fb35c03b07cf6d79ced901f16f70ad05f7913e250f524a442ce0f68b26a448"
 }
