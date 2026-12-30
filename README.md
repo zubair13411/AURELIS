@@ -2,12 +2,13 @@
 
 Experimental AI-based chest X-ray classification research prototype.
 
-## Current research model
+## Current serving model
 
 - Architecture: ResNet-18 using transfer learning.
-- Dataset reference: Kaggle paultimothymooney/chest-xray-pneumonia.
-- Independent test-set results currently documented in final_metrics.json: accuracy 83.01%, pneumonia precision 79.22%, pneumonia recall 98.72%, pneumonia F1 87.90%, specificity 56.84%.
-- These are research benchmark results, not evidence of clinical validity.
+- Live inference runtime: ONNX Runtime CPU execution.
+- Model artifact: AURELIS Hugging Face model repository.
+- Dataset reference: Chest X-Ray Images (Pneumonia), Kermany et al. (2018), Mendeley Data V2, DOI: 10.17632/rscbjbr9sj.2.
+- Independent benchmark values currently recorded in final_metrics.json: accuracy 83.01%, pneumonia precision 79.22%, pneumonia recall 98.72%, pneumonia F1 87.90%, specificity 56.84% (624 test images). These are previously recorded research benchmark values, not clinical validation.
 
 ## Live application
 
@@ -15,31 +16,72 @@ https://aurelis-pfr1.onrender.com
 
 ## Implemented research features
 
-### Batch inference
+### 1. Batch inference
 
-Supports multiple JPG/JPEG/PNG uploads and ZIP archives containing those image types. Each image receives an independent result row; an unreadable file or inference failure is recorded without stopping the remaining items. Results export as UTF-8 CSV. ZIP entries are read in memory and are never extracted to the server filesystem. Limits include 100 batch entries, 12 MiB per image, 80 MiB uncompressed per archive, 100 MiB combined upload/expanded data, and 25 million pixels per image.
+Supports multiple JPG/JPEG/PNG uploads and ZIP archives containing those image types. Each image receives an independent result row; unreadable files and inference failures are isolated. Results export as UTF-8 CSV. ZIP entries are read in memory and never extracted to the server filesystem. Limits include 100 batch entries, 12 MiB per image, 80 MiB uncompressed per archive, 100 MiB combined upload/expanded data, and 25 million pixels per image.
 
-### Occlusion sensitivity explanations
+### 2. Occlusion sensitivity explanations
 
-Computes class-score changes after replacing sliding image patches with the image-channel mean. Produces a signed sensitivity heatmap and overlay. Positive regions indicate that hiding the patch reduced the selected class score; negative regions indicate the reverse. This is a model-sensitivity visualization, not a localization, diagnosis, or clinical finding.
+Computes class-score changes after replacing sliding image patches with the image-channel mean. Produces a signed sensitivity heatmap and overlay. This visualizes model sensitivity, not lesion localization or clinical evidence.
 
-### Calibration and threshold analysis
+### 3. Calibration and threshold analysis
 
-Accepts a labelled prediction CSV with a binary label column (0/NORMAL or 1/PNEUMONIA) and a probability_pneumonia column containing the model's P(PNEUMONIA) score from 0 to 1. The app reports Brier score, equal-width expected calibration error (ECE), reliability-bin observations, confusion counts and derived metrics at the selected threshold, plus a 0.00–1.00 threshold sweep with CSV export. It rejects missing, malformed, non-finite, or out-of-range data instead of silently dropping rows. All metrics are based only on the supplied labelled observations.
+Accepts a labelled prediction CSV with a binary label column (0/NORMAL or 1/PNEUMONIA) and a probability_pneumonia column containing the model's P(PNEUMONIA) score from 0 to 1. Reports Brier score, equal-width expected calibration error (ECE), reliability-bin observations, confusion counts and derived metrics at the selected threshold, plus a 0.00–1.00 threshold sweep with CSV export. It rejects missing, malformed, non-finite, or out-of-range data rather than silently dropping rows. Metrics are calculated only from supplied labelled observations.
 
-### Automated research report generator
+### 4. Automated research report generator
 
-Generates PDF, CSV, and JSON report packages from the existing independent benchmark artifact, the latest in-memory batch inference, calibration analysis, or occlusion explanation. Reports include the data source, UTC generation time, experiment type, real summary/metric values, and research-only limitations. Batch reports contain processing counts and predictions only; they do not claim accuracy without ground-truth labels. Uploaded images and original image filenames are not embedded in batch reports.
+Generates PDF, CSV, and JSON packages from the existing independent benchmark artifact, latest in-memory batch inference, calibration analysis, or occlusion explanation. Reports include source, UTC generation time, experiment type, real summary/metric values, and research-only limitations. Batch reports contain processing counts and predictions only; they do not claim accuracy without ground-truth labels. Uploaded images and original image filenames are not embedded in batch reports.
 
-## Run locally
+### 5. Reproducible PyTorch training and ONNX export pipeline
 
-    pip install -r requirements.txt
-    streamlit run app.py
+The training scripts use a consistent repository-root import layout and are separated from the lightweight Render serving dependencies. They provide deterministic seed setup, stratified train/validation splitting, an untouched test directory, ResNet-18 training with AdamW, validation-loss checkpoint selection, optimizer-state checkpointing and resumable runs, versioned run folders, SHA-256 checkpoint checksums, independent test evaluation, dynamic-batch ONNX export, ONNX graph validation, CPU Runtime verification and PyTorch-versus-ONNX logit parity checks for batch sizes 1 and 3.
 
-## Run tests
+An optional preparation script downloads the public Hugging Face mirror pinned to a specific dataset revision. The mirror reports 5,856 images: 5,216 train, 16 validation and 624 test rows, under CC-BY-4.0. The 16-image upstream validation split is retained separately; the trainer creates its own stratified validation subset from the training split and does not use test images during optimization.
 
-    pip install -r requirements-dev.txt
+## Training setup
+
+The live Render app uses requirements.txt only. Training and ONNX export dependencies are isolated in requirements-training.txt so PyTorch does not inflate or destabilize the public serving deployment.
+
+Install the training toolchain:
+
+    pip install -r requirements-training.txt
+
+Prepare the public dataset mirror (about 1.23 GB before image-folder materialization):
+
+    python prepare_dataset.py --output data/chest_xray
+
+Alternatively, provide an existing ImageFolder layout with data/chest_xray/train/{NORMAL,PNEUMONIA} and data/chest_xray/test/{NORMAL,PNEUMONIA}.
+
+Run a new reproducible training experiment:
+
+    python train.py --data-dir data/chest_xray --epochs 10 --batch-size 32 --seed 42 --run-id resnet18-seed42
+
+Resume from a saved checkpoint into a new run:
+
+    python train.py --data-dir data/chest_xray --epochs 5 --resume-from models/runs/resnet18-seed42/checkpoints/best_model.pt --run-id resnet18-seed42-resume
+
+Evaluate the selected checkpoint on the untouched test split:
+
+    python evaluate.py --checkpoint models/runs/resnet18-seed42/checkpoints/best_model.pt --data-dir data/chest_xray
+
+Export and verify a dynamic-batch ONNX model:
+
+    python export_onnx.py --checkpoint models/runs/resnet18-seed42/checkpoints/best_model.pt --output models/aurelis_resnet18.onnx
+
+Run tests:
+
+    pip install -r requirements-training.txt
     pytest -q
+
+Dataset source and attribution: https://huggingface.co/datasets/hf-vision/chest-xray-pneumonia and https://data.mendeley.com/datasets/rscbjbr9sj/2. The dataset contains retrospective pediatric chest radiographs; respect the dataset license and provenance. Dataset images and model artifacts are excluded from Git by .gitignore.
+
+The ONNX export command produces a local artifact and an integrity/parity metadata file. It does not automatically replace the live Hugging Face serving model. A newly trained model must pass the documented evaluation/parity checks and be published as a distinct model revision before the serving application is switched to it. The currently deployed ONNX model remains the existing published model until that gate is satisfied.
+
+## Dependencies
+
+- requirements.txt: lightweight Render inference application.
+- requirements-dev.txt: tests and evaluation metrics.
+- requirements-training.txt: PyTorch, Torchvision, dataset download, ONNX export, and runtime parity tools.
 
 ## Recognition
 
@@ -47,4 +89,4 @@ The project was shortlisted for the Veritas AI International High School Hackath
 
 ## Research and safety notice
 
-AURELIS is an experimental educational/research prototype. It is not clinically validated and must not be used for diagnosis, treatment, triage, or other medical decisions. Model outputs are not medical advice. Do not upload identifiable patient information to this public research demo.
+AURELIS is an experimental educational/research prototype. It is not clinically validated and must not be used for diagnosis, treatment, triage, or other medical decisions. Model outputs, occlusion maps, and research reports are not medical advice. Do not upload identifiable patient information to the public research demo.

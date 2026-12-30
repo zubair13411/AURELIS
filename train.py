@@ -1,70 +1,168 @@
+"""Reproducible ResNet-18 training for the AURELIS research experiment."""
+from __future__ import annotations
 import argparse
+import hashlib
 import json
-import random
+import re
+import time
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 import numpy as np
 import torch
 import torch.nn as nn
 from torch.optim import AdamW
-from src.model import build_model
-from src.data import make_loaders
-from src.config import EPOCHS, LEARNING_RATE, MODEL_DIR, SEED
+from config import BATCH_SIZE, DATA_DIR, EPOCHS, LEARNING_RATE, MODEL_DIR, NUM_WORKERS, SEED, VAL_FRACTION, WEIGHT_DECAY
+from data import make_loaders
+from model import build_model
+from training_utils import atomic_json_save, atomic_torch_save, set_seed
 
+def _epoch_pass(model, loader, criterion, device, optimizer=None):
+    training = optimizer is not None
+    model.train(training)
+    total_loss, correct, count = 0.0, 0, 0
+    context = torch.enable_grad() if training else torch.no_grad()
+    with context:
+        for images, labels in loader:
+            images, labels = images.to(device, non_blocking=True), labels.to(device, non_blocking=True)
+            if training:
+                optimizer.zero_grad(set_to_none=True)
+            logits = model(images)
+            loss = criterion(logits, labels)
+            if training:
+                loss.backward()
+                optimizer.step()
+            total_loss += float(loss.item()) * int(labels.size(0))
+            correct += int((logits.argmax(dim=1) == labels).sum().item())
+            count += int(labels.size(0))
+    if count == 0:
+        raise ValueError("A training or validation data loader returned no images.")
+    return {"loss": total_loss / count, "accuracy": correct / count, "images": count}
 
-def set_seed(seed=SEED):
-    random.seed(seed)
-    np.random.seed(seed)
-    torch.manual_seed(seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(seed)
+def _safe_run_id(run_id: str | None) -> str:
+    value = run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}", value):
+        raise ValueError("run_id may contain only letters, numbers, dots, underscores, and hyphens (max 64 chars).")
+    return value
 
-
-def run(epochs=EPOCHS):
-    if epochs < 1:
-        raise ValueError('epochs must be at least 1')
-    set_seed()
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    train_dl, val_dl, _, classes = make_loaders()
-    model = build_model(pretrained=True).to(device)
-    optimizer = AdamW(model.parameters(), lr=LEARNING_RATE)
+def run_training(
+    *, data_dir: str | Path = DATA_DIR, output_dir: str | Path = MODEL_DIR,
+    epochs: int = EPOCHS, batch_size: int = BATCH_SIZE,
+    learning_rate: float = LEARNING_RATE, weight_decay: float = WEIGHT_DECAY,
+    seed: int = SEED, val_fraction: float = VAL_FRACTION, num_workers: int = NUM_WORKERS,
+    pretrained: bool = True, run_id: str | None = None,
+    model_factory: Callable[[], nn.Module] | None = None,
+    device_override: str | None = None, resume_from: str | Path | None = None,
+) -> dict:
+    """Train, select best validation-loss checkpoint, and save reproducible metadata."""
+    if epochs < 1 or batch_size < 1:
+        raise ValueError("epochs and batch_size must be positive.")
+    if learning_rate <= 0 or weight_decay < 0:
+        raise ValueError("learning_rate must be positive and weight_decay cannot be negative.")
+    if num_workers < 0:
+        raise ValueError("num_workers cannot be negative.")
+    run_id = _safe_run_id(run_id)
+    set_seed(seed)
+    device = torch.device(device_override or ("cuda" if torch.cuda.is_available() else "cpu"))
+    train_dl, val_dl, test_dl, classes = make_loaders(
+        data_dir=data_dir, batch_size=batch_size, val_fraction=val_fraction,
+        seed=seed, num_workers=num_workers,
+    )
+    model = (model_factory or (lambda: build_model(num_classes=len(classes), pretrained=pretrained)))().to(device)
+    optimizer = AdamW(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
     criterion = nn.CrossEntropyLoss()
-    best_val = float('inf')
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    resume_payload = None
+    if resume_from is not None:
+        from training_utils import load_checkpoint
+        resume_payload = load_checkpoint(resume_from, map_location=device)
+        if list(resume_payload.get("classes", classes)) != classes:
+            raise ValueError("Resume checkpoint class order does not match this dataset.")
+        model.load_state_dict(resume_payload["state_dict"], strict=True)
+        if resume_payload.get("optimizer_state_dict") is not None:
+            optimizer.load_state_dict(resume_payload["optimizer_state_dict"])
 
-    for epoch in range(epochs):
-        model.train()
-        train_loss = 0.0
-        for images, labels in train_dl:
-            images, labels = images.to(device), labels.to(device)
-            optimizer.zero_grad(set_to_none=True)
-            loss = criterion(model(images), labels)
-            loss.backward()
-            optimizer.step()
-            train_loss += loss.item() * labels.size(0)
+    run_dir = Path(output_dir) / "runs" / run_id
+    checkpoint_dir = run_dir / "checkpoints"
+    checkpoint_dir.mkdir(parents=True, exist_ok=False)
+    best_val_loss = float(resume_payload.get("best_validation_loss", float("inf"))) if resume_payload else float("inf")
+    best_epoch = int(resume_payload.get("epoch", 0)) if resume_payload else 0
+    history = (
+        dict(resume_payload.get("history", {})) if resume_payload and resume_payload.get("history")
+        else {"train_loss": [], "val_loss": [], "train_accuracy": [], "val_accuracy": []}
+    )
+    for key in ("train_loss", "val_loss", "train_accuracy", "val_accuracy"):
+        history.setdefault(key, [])
+    start_epoch = int(resume_payload.get("epoch", 0)) + 1 if resume_payload else 1
+    started = time.perf_counter()
+    total_target_epochs = start_epoch + epochs - 1
 
-        model.eval()
-        val_loss = 0.0
-        with torch.no_grad():
-            for images, labels in val_dl:
-                images, labels = images.to(device), labels.to(device)
-                val_loss += criterion(model(images), labels).item() * labels.size(0)
-        train_loss /= len(train_dl.dataset)
-        val_loss /= len(val_dl.dataset)
-        print(f'Epoch {epoch + 1}/{epochs} | train_loss={train_loss:.4f} | val_loss={val_loss:.4f}')
+    for epoch in range(start_epoch, start_epoch + epochs):
+        train_result = _epoch_pass(model, train_dl, criterion, device, optimizer=optimizer)
+        val_result = _epoch_pass(model, val_dl, criterion, device)
+        history["train_loss"].append(train_result["loss"])
+        history["val_loss"].append(val_result["loss"])
+        history["train_accuracy"].append(train_result["accuracy"])
+        history["val_accuracy"].append(val_result["accuracy"])
+        print(
+            f"Epoch {epoch}/{total_target_epochs} | train_loss={train_result['loss']:.4f} "
+            f"| val_loss={val_result['loss']:.4f} | val_accuracy={val_result['accuracy']:.4f}"
+        )
+        if val_result["loss"] < best_val_loss:
+            best_val_loss = val_result["loss"]
+            best_epoch = epoch
+            checkpoint = {
+                "state_dict": model.state_dict(), "architecture": "ResNet-18",
+                "classes": classes, "image_size": 224, "epoch": epoch,
+                "best_validation_loss": best_val_loss, "seed": seed,
+                "pretrained": bool(pretrained), "optimizer_state_dict": optimizer.state_dict(),
+                "history": history,
+            }
+            atomic_torch_save(checkpoint, checkpoint_dir / "best_model.pt")
 
-        if val_loss < best_val:
-            best_val = val_loss
-            torch.save(model.state_dict(), MODEL_DIR / 'best_model.pt')
-            metadata = {'architecture': 'ResNet-18', 'classes': classes,
-                        'image_size': 224, 'best_validation_loss': best_val,
-                        'epochs_requested': epochs, 'seed': SEED}
-            (MODEL_DIR / 'metadata.json').write_text(json.dumps(metadata, indent=2))
+    elapsed = time.perf_counter() - started
+    checkpoint_path = checkpoint_dir / "best_model.pt"
+    digest = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest()
+    config = {
+        "run_id": run_id, "data_dir": str(Path(data_dir)), "epochs_requested": epochs,
+        "batch_size": batch_size, "learning_rate": learning_rate, "weight_decay": weight_decay,
+        "seed": seed, "validation_fraction": val_fraction, "num_workers": num_workers,
+        "pretrained": bool(pretrained), "device": str(device), "class_names": classes,
+        "resumed_from": str(resume_from) if resume_from is not None else None,
+        "image_size": 224,
+    }
+    metadata = {
+        "run_id": run_id, "architecture": "ResNet-18", "classes": classes,
+        "image_size": 224, "best_epoch": best_epoch, "best_validation_loss": best_val_loss,
+        "checkpoint_path": str(checkpoint_path), "checkpoint_sha256": digest,
+        "train_images": len(train_dl.dataset), "validation_images": len(val_dl.dataset),
+        "test_images_available": len(test_dl.dataset), "elapsed_seconds": elapsed,
+        "resumed_from": str(resume_from) if resume_from is not None else None,
+        "torch_version": torch.__version__, "numpy_version": np.__version__,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    atomic_json_save(config, run_dir / "experiment_config.json")
+    atomic_json_save(history, run_dir / "training_history.json")
+    atomic_json_save(metadata, run_dir / "metadata.json")
+    atomic_json_save({"latest_run_id": run_id, "metadata_path": str(run_dir / "metadata.json")}, Path(output_dir) / "latest_run.json")
+    return {"run_dir": str(run_dir), "checkpoint_path": str(checkpoint_path), "metadata": metadata, "history": history}
 
-    print(f'Best checkpoint saved to {MODEL_DIR / "best_model.pt"}')
-    print(f'Classes: {classes}; device: {device}')
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Train the AURELIS ResNet-18 research model.")
+    parser.add_argument("--data-dir", type=Path, default=DATA_DIR)
+    parser.add_argument("--output-dir", type=Path, default=MODEL_DIR)
+    parser.add_argument("--epochs", type=int, default=EPOCHS)
+    parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
+    parser.add_argument("--learning-rate", type=float, default=LEARNING_RATE)
+    parser.add_argument("--weight-decay", type=float, default=WEIGHT_DECAY)
+    parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument("--val-fraction", type=float, default=VAL_FRACTION)
+    parser.add_argument("--num-workers", type=int, default=NUM_WORKERS)
+    parser.add_argument("--run-id", default=None)
+    parser.add_argument("--resume-from", type=Path, default=None)
+    parser.add_argument("--pretrained", action=argparse.BooleanOptionalAction, default=True)
+    args = parser.parse_args()
+    result = run_training(**vars(args))
+    print(json.dumps({"run_dir": result["run_dir"], "checkpoint_path": result["checkpoint_path"], "metadata": result["metadata"]}, indent=2))
 
-
-if __name__ == '__main__':
-    parser = argparse.ArgumentParser(description='Train AURELIS ResNet-18 research model.')
-    parser.add_argument('--epochs', type=int, default=EPOCHS)
-    run(parser.parse_args().epochs)
+if __name__ == "__main__":
+    main()
