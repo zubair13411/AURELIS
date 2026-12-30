@@ -110,7 +110,6 @@ def report_to_csv(report: Mapping[str, Any]) -> bytes:
             "field": metadata_field,
             "value": _csv_safe(report.get(metadata_field, "")),
         })
-    writer.writerow({"section": "metadata", "field": "disclaimer", "value": report.get("disclaimer", "")})
     return output.getvalue().encode("utf-8-sig")
 
 def report_to_pdf(report: Mapping[str, Any]) -> bytes:
