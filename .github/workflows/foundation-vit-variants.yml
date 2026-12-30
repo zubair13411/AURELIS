@@ -70,6 +70,8 @@ jobs:
           DISPATCH_BATCH_SIZE: ${{ github.event.inputs.batch_size || '' }}
           DISPATCH_FINETUNE_EPOCHS: ${{ github.event.inputs.finetune_epochs || '' }}
           DISPATCH_REUSE_RUN_ID: ""
+          REPROCESS_TRIGGER_CHANGED: ${{ contains(github.event.head_commit.added, 'training/vit-foundation-reprocess-trigger.json') || contains(github.event.head_commit.modified, 'training/vit-foundation-reprocess-trigger.json') }}
+          TRAINING_TRIGGER_CHANGED: ${{ contains(github.event.head_commit.added, 'training/vit-foundation-trigger.json') || contains(github.event.head_commit.modified, 'training/vit-foundation-trigger.json') }}
         run: |
           python - <<'PY'
           import json
@@ -77,9 +79,12 @@ jobs:
           from pathlib import Path
 
           if os.environ["GITHUB_EVENT_NAME"] == "push":
-              reprocess_path = Path("training/vit-foundation-reprocess-trigger.json")
-              trigger_path = Path("training/vit-foundation-trigger.json")
-              config_path = reprocess_path if reprocess_path.is_file() else trigger_path
+              if os.environ.get("REPROCESS_TRIGGER_CHANGED") == "true":
+                  config_path = Path("training/vit-foundation-reprocess-trigger.json")
+              elif os.environ.get("TRAINING_TRIGGER_CHANGED") == "true":
+                  config_path = Path("training/vit-foundation-trigger.json")
+              else:
+                  raise ValueError("Push did not modify a recognized foundation training trigger.")
               config = json.loads(config_path.read_text(encoding="utf-8"))
           else:
               config = {
