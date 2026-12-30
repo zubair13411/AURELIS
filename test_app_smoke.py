@@ -11,4 +11,10 @@ def test_streamlit_app_renders_all_five_research_feature_sections():
     assert "Experimental Model Calibration & Threshold Explorer" in subheaders
     assert "Automated Research Report Generator" in subheaders
     assert "Generate PDF + CSV + JSON report package" in {button.label for button in app.button}
-    assert len(app.file_uploader) == 3
+    uploaders = app.get("file_uploader")
+    assert len(uploaders) == 3
+    assert {u.label for u in uploaders} == {
+        "Upload Chest X-ray images or ZIP archives",
+        "Upload one image for an occlusion sensitivity map",
+        "Upload labelled prediction CSV",
+    }
