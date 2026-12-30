@@ -148,3 +148,28 @@ def test_dataset_export_refuses_overwrite_by_default(tmp_path):
     with pytest.raises(FileExistsError):
         export_dataset_to_imagefolder(dataset, output)
     assert (output / "keep.txt").read_text() == "keep"
+
+
+def test_resume_preserves_previous_best_checkpoint_when_new_epoch_does_not_improve(tmp_path):
+    data_dir = tmp_path / "dataset"
+    create_imagefolder(data_dir)
+    first = run_training(
+        data_dir=data_dir, output_dir=tmp_path / "artifacts", epochs=1,
+        batch_size=2, val_fraction=0.25, seed=29, pretrained=False,
+        run_id="resume-source", model_factory=TinyNet, device_override="cpu",
+    )
+    payload = load_checkpoint(first["checkpoint_path"])
+    payload["best_validation_loss"] = -1.0
+    forced_checkpoint = tmp_path / "forced-best.pt"
+    torch.save(payload, forced_checkpoint)
+    resumed = run_training(
+        data_dir=data_dir, output_dir=tmp_path / "artifacts", epochs=1,
+        batch_size=2, val_fraction=0.25, seed=29, pretrained=False,
+        run_id="resume-no-improvement", resume_from=forced_checkpoint,
+        model_factory=TinyNet, device_override="cpu",
+    )
+    checkpoint_path = tmp_path / "artifacts" / "runs" / "resume-no-improvement" / "checkpoints" / "best_model.pt"
+    assert checkpoint_path.is_file()
+    preserved = load_checkpoint(checkpoint_path)
+    assert preserved["best_validation_loss"] == -1.0
+    assert resumed["metadata"]["checkpoint_sha256"]
