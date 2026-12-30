@@ -97,7 +97,14 @@ def test_dino_pretraining_saves_ema_teacher_and_student(tmp_path):
     assert result["history"][0]["cross_view_distillation_loss"] > 0
 
 
-def test_linear_probe_loads_vit_foundation_checkpoint(tmp_path):
+@pytest.mark.parametrize(
+    "checkpoint_format, method",
+    [
+        ("aurelis-vit-mae-v1", "Masked Autoencoder (MAE-style)"),
+        ("aurelis-vit-dino-v1", "DINO-inspired EMA teacher-student self-distillation"),
+    ],
+)
+def test_linear_probe_loads_vit_foundation_checkpoint(tmp_path, checkpoint_format, method):
     data_dir = tmp_path / "dataset"
     make_training_images(data_dir, count=4)
     for label, color in (
@@ -115,8 +122,8 @@ def test_linear_probe_loads_vit_foundation_checkpoint(tmp_path):
     )
     checkpoint = tmp_path / "vit-foundation.pt"
     torch.save({
-        "format": "aurelis-vit-mae-v1",
-        "method": "Masked Autoencoder (MAE-style)",
+        "format": checkpoint_format,
+        "method": method,
         "architecture": "Configurable Vision Transformer",
         "encoder_config": encoder.config(),
         "encoder_state_dict": encoder.state_dict(),
@@ -129,5 +136,5 @@ def test_linear_probe_loads_vit_foundation_checkpoint(tmp_path):
     )
     assert result["architecture"] == "Configurable Vision Transformer"
     assert result["feature_dimension"] == 24
-    assert result["foundation"]["foundation_format"] == "aurelis-vit-mae-v1"
+    assert result["foundation"]["foundation_format"] == checkpoint_format
     assert result["test_split_metrics"]["images"] == 4
