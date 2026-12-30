@@ -19,6 +19,7 @@ from sklearn.preprocessing import StandardScaler
 from config import CLASS_NAMES, DATA_DIR
 from data import make_loaders
 from model import build_model, load_foundation_encoder
+from foundation_variants import FoundationViTEncoder
 from training_utils import atomic_json_save
 
 
@@ -72,9 +73,28 @@ def evaluate_linear_probe(
     )
     if classes != CLASS_NAMES:
         raise ValueError(f"Unexpected class order: {classes}")
-    encoder = build_model(num_classes=len(classes), pretrained=False)
-    foundation_metadata = load_foundation_encoder(encoder, foundation_checkpoint)
-    encoder.fc = torch.nn.Identity()
+    payload = torch.load(foundation_checkpoint, map_location="cpu", weights_only=False)
+    checkpoint_format = payload.get("format") if isinstance(payload, dict) else None
+    if checkpoint_format in {"aurelis-vit-mae-v1", "aurelis-vit-dino-v1"}:
+        encoder_config = payload.get("encoder_config")
+        encoder_state = payload.get("encoder_state_dict")
+        if not isinstance(encoder_config, dict) or not isinstance(encoder_state, dict):
+            raise ValueError("ViT foundation checkpoint is missing encoder configuration or weights.")
+        encoder = FoundationViTEncoder(**encoder_config)
+        encoder.load_state_dict(encoder_state, strict=True)
+        foundation_metadata = {
+            "foundation_format": checkpoint_format,
+            "foundation_method": payload.get("method", checkpoint_format),
+            "foundation_architecture": payload.get("architecture", "Vision Transformer"),
+            "dataset_fingerprint_sha256": payload.get("dataset_fingerprint_sha256"),
+            "foundation_epochs": len(payload.get("training_history", [])),
+        }
+        architecture = foundation_metadata["foundation_architecture"]
+    else:
+        encoder = build_model(num_classes=len(classes), pretrained=False)
+        foundation_metadata = load_foundation_encoder(encoder, foundation_checkpoint)
+        encoder.fc = torch.nn.Identity()
+        architecture = "ResNet-18"
     encoder.to(device).eval()
 
     train_x, train_y = _extract_features(encoder, train_dl, device)
@@ -93,7 +113,7 @@ def evaluate_linear_probe(
     probe.fit(train_x, train_y)
     result = {
         "experiment_type": "frozen_encoder_linear_probe",
-        "architecture": "ResNet-18",
+        "architecture": architecture,
         "class_order": classes,
         "feature_dimension": int(train_x.shape[1]),
         "training_images": int(len(train_y)),
