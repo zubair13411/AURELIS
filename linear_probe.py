@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from datetime import datetime, timezone
 from pathlib import Path
@@ -89,6 +90,7 @@ def evaluate_linear_probe(
             "foundation_method": payload.get("method", checkpoint_format),
             "foundation_architecture": payload.get("architecture", "Vision Transformer"),
             "dataset_fingerprint_sha256": payload.get("dataset_fingerprint_sha256"),
+            "foundation_checkpoint_sha256": hashlib.sha256(Path(foundation_checkpoint).read_bytes()).hexdigest(),
             "foundation_epochs": len(payload.get("training_history", [])),
         }
         architecture = foundation_metadata["foundation_architecture"]
