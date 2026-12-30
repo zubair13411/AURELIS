@@ -7,7 +7,6 @@ import math
 from pathlib import Path
 from typing import Sequence
 
-from training_utils import atomic_json_save
 
 
 def _read_report(path: Path) -> dict:
@@ -168,7 +167,8 @@ def main():
     parser.add_argument("--output", type=Path, default=Path("outputs/foundation-comparison.json"))
     args = parser.parse_args()
     result = compare_foundation_reports(args.reports)
-    atomic_json_save(result, args.output)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
 
