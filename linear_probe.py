@@ -21,6 +21,7 @@ from config import CLASS_NAMES, DATA_DIR
 from data import make_loaders
 from model import build_model, load_foundation_encoder
 from foundation_variants import FoundationViTEncoder
+from embedding_diagnostics import calculate_embedding_diagnostics
 from training_utils import atomic_json_save
 
 
@@ -128,6 +129,7 @@ def evaluate_linear_probe(
         "feature_dimension": int(train_x.shape[1]),
         "training_images": int(len(train_y)),
         "foundation": foundation_metadata,
+        "training_embedding_diagnostics": calculate_embedding_diagnostics(train_x, train_y),
         "validation_metrics": _metrics(probe, val_x, val_y),
         "test_split_metrics": _metrics(probe, test_x, test_y),
         "knn_validation_metrics": _metrics(knn, val_x, val_y),
