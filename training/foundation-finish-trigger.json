@@ -13,5 +13,8 @@
   "requires_exploratory_test_evaluation": true,
   "requires_strict_package_validation": true,
   "validation_command": "python validate_simclr_package.py --package-dir outputs/aurelis-foundation-completion --data-dir data/chest_xray --output outputs/aurelis-foundation-completion/package-validation.json",
-  "expected_foundation_checkpoint_sha256": "49fb35c03b07cf6d79ced901f16f70ad05f7913e250f524a442ce0f68b26a448"
+  "expected_foundation_checkpoint_sha256": "49fb35c03b07cf6d79ced901f16f70ad05f7913e250f524a442ce0f68b26a448",
+  "validation_schema": "aurelis-simclr-package-validation-v1",
+  "validate_from_latest_main": true,
+  "purpose": "Run the full SimCLR class-balanced transfer pipeline with the latest main-branch metadata and the hardened strict package validator, then require validation success before uploading any artifact."
 }
