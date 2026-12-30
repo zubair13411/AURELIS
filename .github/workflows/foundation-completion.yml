@@ -95,7 +95,6 @@ jobs:
           python export_onnx.py --checkpoint models/runs/aurelis-simclr-finetune-seed42/checkpoints/best_model.pt --output outputs/aurelis_simclr_finetuned.onnx --metadata outputs/aurelis_simclr_finetuned.metadata.json
 
       - name: Assemble foundation reproducibility package
-        if: always()
         run: |
           mkdir -p outputs/aurelis-foundation-completion
           cp -r models/foundation outputs/aurelis-foundation-completion/ 2>/dev/null || true
@@ -106,10 +105,17 @@ jobs:
           cp outputs/aurelis_simclr_finetuned.metadata.json outputs/aurelis-foundation-completion/ 2>/dev/null || true
           cp data/chest_xray/dataset_metadata.json outputs/aurelis-foundation-completion/ 2>/dev/null || true
 
-      - name: Upload final foundation model and evaluation artifacts
+      - name: Strictly validate SimCLR, class-balanced fine-tuning, evaluation and ONNX package
+        run: |
+          python validate_simclr_package.py \
+            --package-dir outputs/aurelis-foundation-completion \
+            --data-dir data/chest_xray \
+            --output outputs/aurelis-foundation-completion/package-validation.json
+
+      - name: Upload final validated foundation model and evaluation artifacts
         uses: actions/upload-artifact@v4
         with:
           name: aurelis-foundation-completion
           path: outputs/aurelis-foundation-completion/
-          if-no-files-found: warn
+          if-no-files-found: error
           retention-days: 30
