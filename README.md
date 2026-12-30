@@ -42,7 +42,7 @@ An optional preparation script downloads the public Hugging Face mirror pinned t
 
 The Foundation Model Lab adds self-supervised contrastive pretraining for a ResNet-18 image encoder. It creates two independently augmented views per training image and optimizes the symmetric NT-Xent objective without using class labels during representation learning. The augmentation pipeline intentionally avoids horizontal flipping to preserve radiographic laterality. The pretraining loader reads only the pinned dataset's training directory; validation and test directories are not exposed to the contrastive objective.
 
-The resulting checkpoint stores the encoder and projection-head weights, training configuration, per-epoch contrastive loss, a SHA-256 fingerprint of the pretraining image corpus, and a checkpoint checksum. The encoder can initialize the existing supervised classifier with `--foundation-checkpoint`; the downstream classifier is then selected using the existing internal validation split and evaluated separately on the untouched test split.
+The resulting checkpoint stores the encoder and projection-head weights, training configuration, per-epoch contrastive loss, a content-based SHA-256 fingerprint of the pretraining image corpus, and a checkpoint checksum. A frozen-encoder linear probe is fitted only on the internal training split and reported separately on validation and untouched test splits. The encoder can initialize the existing supervised classifier with `--foundation-checkpoint`; the downstream classifier is then selected using the existing internal validation split and evaluated separately on the untouched test split.
 
 Run self-supervised pretraining:
 
