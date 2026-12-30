@@ -27,6 +27,10 @@ Computes class-score changes after replacing sliding image patches with the imag
 
 Accepts a labelled prediction CSV with a binary label column (0/NORMAL or 1/PNEUMONIA) and a probability_pneumonia column containing the model's P(PNEUMONIA) score from 0 to 1. The app reports Brier score, equal-width expected calibration error (ECE), reliability-bin observations, confusion counts and derived metrics at the selected threshold, plus a 0.00–1.00 threshold sweep with CSV export. It rejects missing, malformed, non-finite, or out-of-range data instead of silently dropping rows. All metrics are based only on the supplied labelled observations.
 
+### Automated research report generator
+
+Generates PDF, CSV, and JSON report packages from the existing independent benchmark artifact, the latest in-memory batch inference, calibration analysis, or occlusion explanation. Reports include the data source, UTC generation time, experiment type, real summary/metric values, and research-only limitations. Batch reports contain processing counts and predictions only; they do not claim accuracy without ground-truth labels. Uploaded images and original image filenames are not embedded in batch reports.
+
 ## Run locally
 
     pip install -r requirements.txt
@@ -34,7 +38,7 @@ Accepts a labelled prediction CSV with a binary label column (0/NORMAL or 1/PNEU
 
 ## Run tests
 
-    pip install pytest
+    pip install -r requirements-dev.txt
     pytest -q
 
 ## Recognition

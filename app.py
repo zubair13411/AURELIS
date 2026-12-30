@@ -1,6 +1,9 @@
 import csv
 import hashlib
 import io
+import json
+from pathlib import Path
+
 import pandas as pd
 import streamlit as st
 from PIL import Image, UnidentifiedImageError
@@ -9,6 +12,7 @@ from batch_inference import results_to_csv, run_batch_inference
 from calibration import calculate_calibration, parse_probability_csv, threshold_results_to_csv, threshold_sweep
 from explainability import compute_occlusion_explanation
 from inference import load_session
+from reports import build_research_report, create_report_bundle
 
 st.set_page_config(page_title="AURELIS | Research Prototype", page_icon="🩺", layout="centered")
 
@@ -191,6 +195,163 @@ if calibration_report and calibration_sweep:
     st.download_button("Download threshold sweep (CSV)", data=threshold_results_to_csv(calibration_sweep),
         file_name="aurelis_threshold_sweep.csv", mime="text/csv")
     st.info(calibration_report["warning"])
+
+
+st.divider()
+st.subheader("Automated Research Report Generator")
+st.caption(
+    "Create PDF, CSV, and JSON exports from an existing benchmark artifact or results generated in this session. "
+    "No new performance values are estimated or fabricated."
+)
+report_options = ["Stored independent benchmark"]
+if st.session_state.get("aurelis_batch_results"):
+    report_options.append("Latest batch inference")
+if st.session_state.get("aurelis_calibration_report"):
+    report_options.append("Latest calibration analysis")
+if st.session_state.get("aurelis_occlusion_result"):
+    report_options.append("Latest occlusion explanation")
+report_choice = st.selectbox("Experiment to report", report_options, key="aurelis_report_source")
+if st.button("Generate PDF + CSV + JSON report package"):
+    try:
+        if report_choice == "Stored independent benchmark":
+            metrics_path = Path(__file__).with_name("final_metrics.json")
+            with metrics_path.open("r", encoding="utf-8") as handle:
+                benchmark = json.load(handle)
+            report = build_research_report(
+                title="AURELIS — Stored Independent Benchmark",
+                experiment_type="independent_model_benchmark",
+                source="Repository artifact: final_metrics.json (pre-existing benchmark; not recomputed during report generation)",
+                summary={
+                    "model": benchmark.get("model"),
+                    "test_images": benchmark.get("test_images"),
+                    "class_mapping": benchmark.get("class_mapping"),
+                },
+                metrics={
+                    key: value for key, value in benchmark.items()
+                    if key not in {"project", "model", "test_images", "class_mapping"}
+                },
+                details={
+                    "provenance": "Values copied from the repository's existing final_metrics.json artifact.",
+                    "warning": "Previously recorded benchmark values; not a new evaluation.",
+                },
+                records=[
+                    {
+                        "class": "NORMAL",
+                        "true_negatives": benchmark.get("true_negatives"),
+                        "false_positives": benchmark.get("false_positives"),
+                    },
+                    {
+                        "class": "PNEUMONIA",
+                        "false_negatives": benchmark.get("false_negatives"),
+                        "true_positives": benchmark.get("true_positives"),
+                    },
+                ],
+            )
+        elif report_choice == "Latest batch inference":
+            batch_rows = st.session_state["aurelis_batch_results"]
+            successful = [row for row in batch_rows if row.get("status") == "SUCCESS"]
+            counts = {}
+            for row in successful:
+                label = row.get("prediction", "UNKNOWN")
+                counts[label] = counts.get(label, 0) + 1
+            total = len(batch_rows)
+            report = build_research_report(
+                title="AURELIS — Batch Inference Summary",
+                experiment_type="batch_inference",
+                source="Latest in-memory batch inference session results",
+                summary={
+                    "processed_items": total,
+                    "successful_predictions": len(successful),
+                    "failed_items": total - len(successful),
+                    "prediction_label_counts": counts,
+                },
+                metrics={"processing_success_rate": len(successful) / total if total else 0.0},
+                details={
+                    "interpretation": (
+                        "These are processing and output counts only. No ground-truth labels were supplied, "
+                        "so accuracy, sensitivity, or specificity are not calculated."
+                    )
+                },
+                records=[
+                    {
+                        "item_number": index,
+                        "status": row.get("status"),
+                        "prediction": row.get("prediction"),
+                        "confidence": row.get("confidence"),
+                        "error": row.get("error"),
+                    }
+                    for index, row in enumerate(batch_rows, start=1)
+                ],
+            )
+        elif report_choice == "Latest calibration analysis":
+            cal = st.session_state["aurelis_calibration_report"]
+            sweep = st.session_state["aurelis_calibration_sweep"]
+            report = build_research_report(
+                title="AURELIS — Calibration and Threshold Analysis",
+                experiment_type="calibration_and_threshold_analysis",
+                source="Latest uploaded labelled prediction CSV in this session",
+                summary={
+                    "observations": cal["n"],
+                    "positive_count": cal["positive_count"],
+                    "negative_count": cal["negative_count"],
+                    "selected_threshold": cal["threshold"],
+                },
+                metrics={
+                    "brier_score": cal["brier_score"],
+                    "ece": cal["ece"],
+                    "selected_threshold_metrics": cal["threshold_metrics"],
+                },
+                details={
+                    "score_semantics": cal["score_semantics"],
+                    "reliability_bins": cal["reliability_bins"],
+                    "warning": cal["warning"],
+                },
+                records=sweep,
+            )
+        else:
+            xai = st.session_state["aurelis_occlusion_result"]
+            report = build_research_report(
+                title="AURELIS — Occlusion Sensitivity Explanation",
+                experiment_type="occlusion_sensitivity",
+                source="Latest single-image occlusion analysis in this session",
+                summary={
+                    "predicted_class": xai["prediction"],
+                    "model_score": xai["confidence"],
+                    "target_class": xai["target_class"],
+                    "target_probability": xai["target_probability"],
+                },
+                metrics={
+                    "patches_evaluated": xai["patches_evaluated"],
+                    "patch_size": xai["patch_size"],
+                    "stride": xai["stride"],
+                },
+                details={
+                    "class_probabilities": xai["class_probabilities"],
+                    "interpretation": xai["explanation_note"],
+                },
+            )
+        bundle = create_report_bundle(report)
+        st.session_state["aurelis_report_bundle"] = bundle
+        st.session_state["aurelis_report_choice"] = report_choice
+    except Exception as error:
+        st.error("Unable to generate the research report.")
+        st.error(f"{type(error).__name__}: {error}")
+
+report_bundle = st.session_state.get("aurelis_report_bundle")
+if report_bundle and st.session_state.get("aurelis_report_choice") == report_choice:
+    st.success("Research report package generated from the selected experiment data.")
+    st.download_button(
+        "Download research report (PDF)", data=report_bundle["pdf"],
+        file_name="aurelis_research_report.pdf", mime="application/pdf",
+    )
+    st.download_button(
+        "Download research report (CSV)", data=report_bundle["csv"],
+        file_name="aurelis_research_report.csv", mime="text/csv",
+    )
+    st.download_button(
+        "Download research report (JSON)", data=report_bundle["json"],
+        file_name="aurelis_research_report.json", mime="application/json",
+    )
 
 st.divider()
 st.caption("AURELIS | Educational and research purposes only. Not a medical device or diagnostic system. Uploaded images are processed in memory by the batch feature.")
