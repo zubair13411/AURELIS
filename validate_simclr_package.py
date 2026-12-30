@@ -173,6 +173,11 @@ def validate_simclr_package(package_dir: str | Path, data_dir: str | Path) -> di
         raise ValueError("Fine-tuned checkpoint did not use the balanced training objective.")
     if classifier.get("class_counts") != counts.tolist():
         raise ValueError("Fine-tuned checkpoint class counts do not match reconstructed training data.")
+    checkpoint_weights = np.asarray(classifier.get("class_weights", []), dtype=np.float64)
+    if checkpoint_weights.shape != expected_weights.shape or not np.allclose(
+        checkpoint_weights, expected_weights, rtol=1e-8, atol=1e-8
+    ):
+        raise ValueError("Fine-tuned checkpoint class weights do not match inverse-frequency weighting.")
     if classifier.get("training_dataset_fingerprint_sha256") != subset_fingerprint:
         raise ValueError("Fine-tuned checkpoint training subset fingerprint is invalid.")
     foundation_provenance = classifier.get("foundation_metadata")
@@ -215,8 +220,18 @@ def validate_simclr_package(package_dir: str | Path, data_dir: str | Path) -> di
         raise ValueError("Fine-tuning validation history does not include every requested epoch.")
     if not isinstance(best_epoch, int) or not 1 <= best_epoch <= requested_epochs:
         raise ValueError("Fine-tuning best epoch is outside the executed history.")
+    val_losses = np.asarray(validation_values, dtype=np.float64)
+    if not np.all(np.isfinite(val_losses)) or np.any(val_losses < 0):
+        raise ValueError("Fine-tuning validation-loss history contains invalid values.")
+    best_history_epoch = int(np.argmin(val_losses)) + 1
+    if best_epoch != best_history_epoch:
+        raise ValueError("Fine-tuning checkpoint epoch is not the minimum-validation-loss epoch.")
     if not math.isfinite(float(train_meta.get("best_validation_loss", float("nan")))):
         raise ValueError("Fine-tuning best validation loss is invalid.")
+    if not math.isclose(float(train_meta["best_validation_loss"]), float(val_losses.min()), rel_tol=1e-7, abs_tol=1e-7):
+        raise ValueError("Fine-tuning best validation loss does not match training history.")
+    if classifier.get("epoch") != best_epoch:
+        raise ValueError("Fine-tuned checkpoint epoch does not match selected validation epoch.")
     if train_meta.get("architecture") != "ResNet-18" or train_meta.get("classes") != CLASS_NAMES:
         raise ValueError("Fine-tuning metadata architecture or class order is invalid.")
 
@@ -253,8 +268,12 @@ def validate_simclr_package(package_dir: str | Path, data_dir: str | Path) -> di
         raise ValueError("ONNX runtime parity must pass batch sizes 1 and 3.")
 
     dataset_counts = dataset_meta.get("counts", {})
-    expected_test_count = sum(int(value) for value in dataset_counts.get("test", {}).values())
-    expected_train_count = sum(int(value) for value in dataset_counts.get("train", {}).values())
+    expected_test_map = {name: sum(1 for p in (data_root / "test").rglob("*") if p.is_file() and p.suffix.lower() in UnlabelledImageFolder.extensions and p.relative_to(data_root / "test").parts[0] == name) for name in CLASS_NAMES}
+    expected_train_map = {name: sum(1 for p in unlabeled.paths if p.relative_to(train_root).parts[0] == name) for name in CLASS_NAMES}
+    if dataset_counts.get("train") != expected_train_map or dataset_counts.get("test") != expected_test_map:
+        raise ValueError("Pinned dataset per-class counts do not match prepared image folders.")
+    expected_test_count = sum(expected_test_map.values())
+    expected_train_count = sum(expected_train_map.values())
     if expected_train_count != len(unlabeled) or expected_test_count != len(test_dl.dataset):
         raise ValueError("Pinned dataset metadata counts do not match prepared image splits.")
 
