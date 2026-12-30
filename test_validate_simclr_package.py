@@ -196,6 +196,11 @@ def test_strict_simclr_package_rejects_classifier_from_different_foundation(tmp_
     payload = torch.load(classifier_path, map_location="cpu", weights_only=False)
     payload["foundation_metadata"]["foundation_checkpoint_sha256"] = "f" * 64
     torch.save(payload, classifier_path)
+    metadata_path = package / "fine-tuning-run" / "metadata.json"
+    metadata = json.loads(metadata_path.read_text())
+    metadata["checkpoint_sha256"] = hashlib.sha256(classifier_path.read_bytes()).hexdigest()
+    metadata["foundation_metadata"] = payload["foundation_metadata"]
+    _write_json(metadata_path, metadata)
     with pytest.raises(ValueError, match="not initialized from"):
         validate_simclr_package(package, data_root)
 
