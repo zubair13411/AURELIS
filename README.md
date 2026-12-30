@@ -21,7 +21,11 @@ Supports multiple JPG/JPEG/PNG uploads and ZIP archives containing those image t
 
 ### Occlusion sensitivity explanations
 
-Computes class-score changes after replacing sliding image patches with the image-channel mean. Produces a signed sensitivity heatmap and overlay. Positive regions indicate that hiding the patch reduced the selected class score; negative regions indicate the reverse. It supports the existing single-image ONNX model through a serial fallback when the model does not accept multi-image batches. This is a model-sensitivity visualization, not a localization, diagnosis, or clinical finding.
+Computes class-score changes after replacing sliding image patches with the image-channel mean. Produces a signed sensitivity heatmap and overlay. Positive regions indicate that hiding the patch reduced the selected class score; negative regions indicate the reverse. This is a model-sensitivity visualization, not a localization, diagnosis, or clinical finding.
+
+### Calibration and threshold analysis
+
+Accepts a labelled prediction CSV with a binary label column (0/NORMAL or 1/PNEUMONIA) and a probability_pneumonia column containing the model's P(PNEUMONIA) score from 0 to 1. The app reports Brier score, equal-width expected calibration error (ECE), reliability-bin observations, confusion counts and derived metrics at the selected threshold, plus a 0.00–1.00 threshold sweep with CSV export. It rejects missing, malformed, non-finite, or out-of-range data instead of silently dropping rows. All metrics are based only on the supplied labelled observations.
 
 ## Run locally
 
