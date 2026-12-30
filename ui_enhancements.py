@@ -193,7 +193,6 @@ hr { border-color: var(--au-line) !important; margin: 1.8rem 0 !important; }
 .aurelis-quick-tour { border:1px solid var(--au-line); border-radius:15px; padding:.7rem .9rem; background:var(--au-surface); }
 .aurelis-quick-tour ol { margin:.3rem 0 .2rem 1.2rem; }
 .aurelis-ui-muted { color:var(--au-muted); }
-# a { scroll-margin-top:110px; }
 #aurelis-scroll-progress { position:fixed; top:0; left:0; width:0; height:3px; z-index:100000; background:linear-gradient(90deg,#8b744b,#b8a276,#8ea895); box-shadow:0 0 10px rgba(139,116,75,.35); }
 #aurelis-backtop, #aurelis-command-fab {
   position:fixed; right:1.1rem; z-index:99998; border:1px solid var(--au-line);
@@ -269,7 +268,7 @@ _INTERACTION_SCRIPT = r"""
       topButton.type = "button";
       topButton.textContent = "↑ Top";
       topButton.setAttribute("aria-label", "Back to top");
-      topButton.addEventListener("click", function () { doc.documentElement.scrollTo({top:0,behavior:"smooth"}); });
+      topButton.addEventListener("click", function () { doc.defaultView.scrollTo({top:0,behavior:"smooth"}); });
       doc.body.appendChild(topButton);
     }
     if (!doc.getElementById("aurelis-command-fab")) {
@@ -405,9 +404,10 @@ _INTERACTION_SCRIPT = r"""
     function updateScroll() {
       var root = doc.documentElement;
       var max = root.scrollHeight - root.clientHeight;
-      var current = max > 0 ? (root.scrollTop / max) * 100 : 0;
+      var scrollTop = doc.defaultView.scrollY || root.scrollTop;
+      var current = max > 0 ? (scrollTop / max) * 100 : 0;
       progress.style.width = current + "%";
-      topButton.classList.toggle("is-visible", root.scrollTop > 480);
+      topButton.classList.toggle("is-visible", scrollTop > 480);
     }
     if (!doc.body.dataset.aurelisScroll) {
       doc.addEventListener("scroll",updateScroll,{passive:true});
@@ -416,7 +416,7 @@ _INTERACTION_SCRIPT = r"""
     updateScroll();
 
     if (!doc.body.dataset.aurelisReveal) {
-      var observer = new IntersectionObserver(function (entries) {
+      var observer = new doc.defaultView.IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) { entry.target.classList.add("is-in"); observer.unobserve(entry.target); }
         });
@@ -427,14 +427,14 @@ _INTERACTION_SCRIPT = r"""
         });
       }
       observeReveal();
-      new MutationObserver(observeReveal).observe(doc.querySelector(".main .block-container") || doc.body,{childList:true,subtree:true});
+      new doc.defaultView.MutationObserver(observeReveal).observe(doc.querySelector(".main .block-container") || doc.body,{childList:true,subtree:true});
       doc.body.dataset.aurelisReveal = "1";
     }
 
     if (!doc.body.dataset.aurelisActiveNav) {
       var anchors = navItems.map(function(item){return doc.getElementById(item[1]);}).filter(Boolean);
-      if (anchors.length && "IntersectionObserver" in window.parent) {
-        var navObserver = new IntersectionObserver(function(entries){
+      if (anchors.length && doc.defaultView && "IntersectionObserver" in doc.defaultView) {
+        var navObserver = new doc.defaultView.IntersectionObserver(function(entries){
           entries.forEach(function(entry){
             if(!entry.isIntersecting)return;
             doc.querySelectorAll(".aurelis-topnav a[data-section]").forEach(function(a){
