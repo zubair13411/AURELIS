@@ -7,5 +7,6 @@
   "pretraining_epochs": 5,
   "fine_tuning_epochs": 10,
   "seed": 42,
+  "linear_probe": true,
   "research_only": true
 }
