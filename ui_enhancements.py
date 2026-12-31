@@ -278,6 +278,7 @@ hr{margin:2.35rem 0!important}
 #aurelis-backtop,#aurelis-command-fab{border-radius:4px!important;background:rgba(250,251,251,.94)!important;backdrop-filter:blur(16px)}
 .aurelis-reveal{transform:translate3d(0,22px,0) scale(.992)!important;filter:blur(2px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1),filter .7s ease!important}
 .aurelis-reveal.is-in{transform:translate3d(0,0,0) scale(1)!important;filter:blur(0)}
+img[role="button"]:focus-visible,#aurelis-command-panel button:focus-visible,#aurelis-image-panel button:focus-visible,#aurelis-image-stage:focus-visible{outline:3px solid var(--au-accent)!important;outline-offset:3px!important}
 @media(max-width:950px){.aurelis-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aurelis-overview-card:nth-child(2),.aurelis-overview-card:nth-child(4){margin-top:0}}
 @media(max-width:640px){.main .block-container{padding-left:.8rem;padding-right:.8rem}.aurelis-overview-grid{gap:.55rem}.aurelis-overview-card{min-height:126px!important;padding:.85rem!important}}
 @media(prefers-reduced-motion:reduce){.aurelis-reveal{filter:none!important;transform:none!important}}
@@ -294,6 +295,10 @@ _INTERACTION_SCRIPT = r"""
     var doc;
     try { doc = window.parent.document; } catch (e) { return; }
     if (!doc || !doc.body) return;
+    function preferredScrollBehavior() {
+      return doc.defaultView.matchMedia && doc.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto" : "smooth";
+    }
 
     if (!doc.getElementById("aurelis-scroll-progress")) {
       var progress = doc.createElement("div");
@@ -306,7 +311,7 @@ _INTERACTION_SCRIPT = r"""
       topButton.type = "button";
       topButton.textContent = "↑ Top";
       topButton.setAttribute("aria-label", "Back to top");
-      topButton.addEventListener("click", function () { doc.defaultView.scrollTo({top:0,behavior:"smooth"}); });
+      topButton.addEventListener("click", function () { doc.defaultView.scrollTo({top:0,behavior:preferredScrollBehavior()}); });
       doc.body.appendChild(topButton);
     }
     if (!doc.getElementById("aurelis-command-fab")) {
@@ -320,15 +325,37 @@ _INTERACTION_SCRIPT = r"""
     if (!doc.getElementById("aurelis-command-overlay")) {
       var overlay = doc.createElement("div");
       overlay.id = "aurelis-command-overlay";
-      overlay.innerHTML = '<div id="aurelis-command-panel" role="dialog" aria-modal="true" aria-label="Quick navigation"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem"><strong>Quick navigation</strong><button type="button" id="aurelis-command-close" aria-label="Close" style="border:0;background:transparent;font-size:1.25rem;cursor:pointer">×</button></div><input id="aurelis-command-search" type="search" placeholder="Search a section…" autocomplete="off"><div id="aurelis-command-items"></div><div style="font-size:.72rem;opacity:.65;margin-top:.6rem">Press Esc to close · Ctrl/⌘ K to open</div></div>';
+      overlay.innerHTML = '<div id="aurelis-command-panel" role="dialog" aria-modal="true" aria-label="Quick navigation"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.65rem"><strong>Quick navigation</strong><button type="button" id="aurelis-command-close" aria-label="Close" style="border:0;background:transparent;font-size:1.25rem;cursor:pointer">×</button></div><input id="aurelis-command-search" type="search" aria-label="Search workspace sections" placeholder="Search a section…" autocomplete="off"><div id="aurelis-command-items"></div><div style="font-size:.72rem;opacity:.65;margin-top:.6rem">Press Esc to close · Ctrl/⌘ K to open</div></div>';
       doc.body.appendChild(overlay);
     }
     if (!doc.getElementById("aurelis-image-overlay")) {
       var imageOverlay = doc.createElement("div");
       imageOverlay.id = "aurelis-image-overlay";
-      imageOverlay.innerHTML = '<div id="aurelis-image-panel" role="dialog" aria-modal="true" aria-label="Image viewer"><div id="aurelis-image-tools"><strong>Image viewer</strong><span><button id="aurelis-zoom-out" type="button">−</button> <button id="aurelis-zoom-in" type="button">+</button> <button id="aurelis-zoom-reset" type="button">Reset</button> <button id="aurelis-image-close" type="button">Close</button></span></div><div id="aurelis-image-stage"><img id="aurelis-viewer-image" alt="Expanded research image"></div><small style="opacity:.65">Scroll to zoom · drag to pan</small></div>';
+      imageOverlay.innerHTML = '<div id="aurelis-image-panel" role="dialog" aria-modal="true" aria-label="Image viewer"><div id="aurelis-image-tools"><strong>Image viewer</strong><span><button id="aurelis-zoom-out" type="button" aria-label="Zoom out">−</button> <button id="aurelis-zoom-in" type="button" aria-label="Zoom in">+</button> <button id="aurelis-zoom-reset" type="button" aria-label="Reset zoom">Reset</button> <button id="aurelis-image-close" type="button" aria-label="Close image viewer">Close</button></span></div><div id="aurelis-image-stage" tabindex="0" aria-label="Image pan and zoom area"><img id="aurelis-viewer-image" alt="Expanded research image"></div><small style="opacity:.65">Scroll to zoom · drag to pan</small></div>';
       doc.body.appendChild(imageOverlay);
     }
+
+    var commandReturnFocus = null;
+    var imageReturnFocus = null;
+    function installFocusTrap(panel) {
+      if (!panel || panel.dataset.focusTrap) return;
+      panel.addEventListener("keydown", function (event) {
+        if (event.key !== "Tab") return;
+        var focusable = Array.prototype.slice.call(panel.querySelectorAll(
+          'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+        )).filter(function (element) { return element.offsetParent !== null; });
+        if (!focusable.length) return;
+        var first = focusable[0], last = focusable[focusable.length - 1];
+        if (event.shiftKey && doc.activeElement === first) {
+          event.preventDefault(); last.focus();
+        } else if (!event.shiftKey && doc.activeElement === last) {
+          event.preventDefault(); first.focus();
+        }
+      });
+      panel.dataset.focusTrap = "1";
+    }
+    installFocusTrap(doc.getElementById("aurelis-command-panel"));
+    installFocusTrap(doc.getElementById("aurelis-image-panel"));
 
     var navItems = [
       ["Overview", "aurelis-overview"], ["Upload & analysis", "aurelis-upload"],
@@ -345,15 +372,22 @@ _INTERACTION_SCRIPT = r"""
         button.dataset.target = item[1];
         button.addEventListener("click", function () {
           var target = doc.getElementById(item[1]);
-          if (target) target.scrollIntoView({behavior:"smooth",block:"start"});
-          doc.getElementById("aurelis-command-overlay").classList.remove("is-open");
+          if (target) target.scrollIntoView({behavior:preferredScrollBehavior(),block:"start"});
+          closeCommand();
         });
         list.appendChild(button);
       });
       list.dataset.ready = "1";
     }
 
+    function closeCommand() {
+      var overlay = doc.getElementById("aurelis-command-overlay");
+      if (overlay) overlay.classList.remove("is-open");
+      if (commandReturnFocus && doc.contains(commandReturnFocus)) commandReturnFocus.focus();
+      commandReturnFocus = null;
+    }
     function openCommand() {
+      commandReturnFocus = doc.activeElement;
       var overlay = doc.getElementById("aurelis-command-overlay");
       overlay.classList.add("is-open");
       var input = doc.getElementById("aurelis-command-search");
@@ -377,12 +411,12 @@ _INTERACTION_SCRIPT = r"""
     }
     var close = doc.getElementById("aurelis-command-close");
     if (close && !close.dataset.ready) {
-      close.addEventListener("click", function () { doc.getElementById("aurelis-command-overlay").classList.remove("is-open"); });
+      close.addEventListener("click", closeCommand);
       close.dataset.ready = "1";
     }
     var commandOverlay = doc.getElementById("aurelis-command-overlay");
     if (commandOverlay && !commandOverlay.dataset.ready) {
-      commandOverlay.addEventListener("click", function (event) { if (event.target === commandOverlay) commandOverlay.classList.remove("is-open"); });
+      commandOverlay.addEventListener("click", function (event) { if (event.target === commandOverlay) closeCommand(); });
       commandOverlay.dataset.ready = "1";
     }
     var search = doc.getElementById("aurelis-command-search");
@@ -392,16 +426,32 @@ _INTERACTION_SCRIPT = r"""
       doc.addEventListener("keydown", function (event) {
         if ((event.ctrlKey || event.metaKey) && String(event.key).toLowerCase() === "k") { event.preventDefault(); openCommand(); }
         if (event.key === "Escape") {
-          doc.getElementById("aurelis-command-overlay").classList.remove("is-open");
-          doc.getElementById("aurelis-image-overlay").classList.remove("is-open");
+          closeCommand();
+          closeImageViewer();
         }
       });
       doc.body.dataset.aurelisKeys = "1";
     }
 
+    function closeImageViewer() {
+      var overlay = doc.getElementById("aurelis-image-overlay");
+      if (overlay) overlay.classList.remove("is-open");
+      if (imageReturnFocus && doc.contains(imageReturnFocus)) imageReturnFocus.focus();
+      imageReturnFocus = null;
+    }
+    function openImageViewer(img) {
+      imageReturnFocus = img;
+      var large = doc.getElementById("aurelis-viewer-image");
+      large.src = img.src;
+      large.alt = img.alt || "Expanded research image";
+      doc.getElementById("aurelis-image-overlay").classList.add("is-open");
+      doc.getElementById("aurelis-zoom-reset").click();
+      doc.getElementById("aurelis-image-close").focus();
+    }
+
     var imageClose = doc.getElementById("aurelis-image-close");
     if (imageClose && !imageClose.dataset.ready) {
-      imageClose.addEventListener("click", function () { doc.getElementById("aurelis-image-overlay").classList.remove("is-open"); });
+      imageClose.addEventListener("click", closeImageViewer);
       imageClose.dataset.ready = "1";
     }
     var viewer = doc.getElementById("aurelis-viewer-image");
@@ -422,17 +472,19 @@ _INTERACTION_SCRIPT = r"""
 
     var imageOverlayEl = doc.getElementById("aurelis-image-overlay");
     if (imageOverlayEl && !imageOverlayEl.dataset.ready) {
-      imageOverlayEl.addEventListener("click",function(e){if(e.target===imageOverlayEl)imageOverlayEl.classList.remove("is-open");});
+      imageOverlayEl.addEventListener("click",function(e){if(e.target===imageOverlayEl)closeImageViewer();});
       imageOverlayEl.dataset.ready="1";
     }
     doc.querySelectorAll('[data-testid="stImage"] img').forEach(function (img) {
       if (img.dataset.aurelisZoomReady) return;
-      img.addEventListener("click",function(){
-        var large = doc.getElementById("aurelis-viewer-image");
-        large.src = img.src;
-        large.alt = img.alt || "Expanded research image";
-        doc.getElementById("aurelis-image-overlay").classList.add("is-open");
-        doc.getElementById("aurelis-zoom-reset").click();
+      img.tabIndex = 0;
+      img.setAttribute("role", "button");
+      img.setAttribute("aria-label", "Open image in zoom viewer");
+      img.addEventListener("click", function () { openImageViewer(img); });
+      img.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault(); openImageViewer(img);
+        }
       });
       img.dataset.aurelisZoomReady = "1";
     });
@@ -625,10 +677,11 @@ function readScroll(){try{const parent=window.parent,rect=window.frameElement.ge
 document.getElementById("hero-copy").style.setProperty("--copy-y",(-explode*34)+"px");document.getElementById("hero-wordmark").style.setProperty("--word-y",(explode*24)+"px");}
 try{window.parent.addEventListener("scroll",readScroll,{passive:true});window.parent.addEventListener("resize",readScroll);}catch(e){}
 readScroll();
-document.getElementById("hero-explore").addEventListener("click",()=>{try{const target=window.parent.document.getElementById("aurelis-upload");if(target)target.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}});
+document.getElementById("hero-explore").addEventListener("click",()=>{try{const target=window.parent.document.getElementById("aurelis-upload");if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}catch(e){}});
 function resize(){const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.z=w<650?10:8.4;camera.lookAt(w<650?1.1:.85,0,0);}
 resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);resize();fallback.style.display="none";
-function animate(){animationId=requestAnimationFrame(animate);px+=(tx-px)*.045;py+=(ty-py)*.045;const spin=performance.now()*.00013;
+const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function animate(){if(!reduceMotion)animationId=requestAnimationFrame(animate);px+=(tx-px)*(reduceMotion?1:.045);py+=(ty-py)*(reduceMotion?1:.045);const spin=reduceMotion?0:performance.now()*.00013;
 equipment.rotation.y=px*.15+Math.sin(spin)*.045;equipment.rotation.x=-py*.09+Math.sin(spin*.7)*.018;
 gantry.rotation.y=px*.11+explode*.26;gantry.position.y=.12+explode*.54;
 table.position.z=explode*.58;table.position.y=explode*.18;
@@ -650,10 +703,29 @@ def render_header() -> None:
     st.warning("Research use only — not for diagnosis, treatment, or medical triage.")
 
 
+def _next_theme(current_theme: str) -> str:
+    """Return the next supported appearance mode."""
+    return "dark" if current_theme != "dark" else "light"
+
+
+def _toggle_theme() -> None:
+    """Toggle the session-scoped AURELIS appearance preference."""
+    current = st.session_state.get("aurelis_theme", "light")
+    st.session_state["aurelis_theme"] = _next_theme(current)
+
+
 def render_sidebar_navigation() -> None:
     with st.sidebar:
         st.markdown('<div class="aurelis-side-title">AURELIS / WORKSPACE</div>', unsafe_allow_html=True)
         st.caption("Navigate your research workspace")
+        current_theme = st.session_state.get("aurelis_theme", "light")
+        st.button(
+            "Switch to dark mode" if current_theme != "dark" else "Switch to light mode",
+            key="aurelis_theme_toggle",
+            use_container_width=True,
+            on_click=_toggle_theme,
+        )
+        st.divider()
         links = "".join(
             '<a class="aurelis-side-link" href="#' + target + '" title="Jump to ' + label + '">'
             '<span class="aurelis-side-icon">' + icon + '</span><span>' + label + '</span></a>'

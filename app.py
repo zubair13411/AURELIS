@@ -14,6 +14,7 @@ from calibration import calculate_calibration, parse_probability_csv, threshold_
 from explainability import compute_occlusion_explanation
 from inference import load_session
 from reports import build_research_report, create_report_bundle
+from upload_state import safe_upload_suffix, uploaded_files_signature
 from ui_enhancements import (
     render_breadcrumb,
     render_header,
@@ -109,9 +110,12 @@ with st.expander("Offline ViT ONNX Research Inference"):
                 with st.spinner("Verifying model provenance and running ONNX Runtime inference..."):
                     with tempfile.TemporaryDirectory(prefix="aurelis-vit-onnx-") as temporary_directory:
                         work_dir = Path(temporary_directory)
-                        image_path = work_dir / vit_image_file.name
-                        model_path = work_dir / vit_onnx_file.name
-                        metadata_path = work_dir / vit_metadata_file.name
+                        image_suffix = safe_upload_suffix(
+                            vit_image_file.name, {".jpg", ".jpeg", ".png", ".bmp"}
+                        )
+                        image_path = work_dir / f"input-image{image_suffix}"
+                        model_path = work_dir / "uploaded-model.onnx"
+                        metadata_path = work_dir / "uploaded-model-metadata.json"
                         image_path.write_bytes(vit_image_file.getvalue())
                         model_path.write_bytes(vit_onnx_file.getvalue())
                         metadata_path.write_bytes(vit_metadata_file.getvalue())
@@ -235,6 +239,7 @@ uploaded_files = st.file_uploader(
     accept_multiple_files=True,
     help="Up to 100 uploads per batch. ZIP members are processed in memory and are never extracted to disk.",
 )
+batch_signature = uploaded_files_signature(uploaded_files or [])
 if uploaded_files:
     st.caption(f"{len(uploaded_files)} upload(s) selected. Maximum: 100 uploads.")
     with st.expander(f"Upload queue · {len(uploaded_files)} item(s)", expanded=True):
@@ -258,12 +263,15 @@ if uploaded_files:
                 session = get_model_session()
                 results = run_batch_inference(uploaded_files, session)
             st.session_state["aurelis_batch_results"] = results
+            st.session_state["aurelis_batch_signature"] = batch_signature
             st.toast("Batch analysis complete", icon="✅")
         except Exception as error:
             st.error("Unable to process the batch.")
             st.error(f"{type(error).__name__}: {error}")
 
 results = st.session_state.get("aurelis_batch_results", [])
+if st.session_state.get("aurelis_batch_signature") != batch_signature:
+    results = []
 if results:
     successful = sum(item["status"] == "SUCCESS" for item in results)
     failed = len(results) - successful
@@ -288,6 +296,7 @@ if results:
             file_name="aurelis_batch_results.csv", mime="text/csv")
     if st.button("Clear batch results"):
         st.session_state.pop("aurelis_batch_results", None)
+        st.session_state.pop("aurelis_batch_signature", None)
         st.rerun()
 
 st.divider()
@@ -301,6 +310,10 @@ with st.expander("Advanced explanation settings", expanded=False):
     stride_options = [value for value in [16, 24, 32] if value <= patch_size]
     stride = st.select_slider("Occlusion stride (pixels)", options=stride_options, value=min(16, max(stride_options)))
     target_choice = st.selectbox("Class to explain", options=["Predicted class", "NORMAL", "PNEUMONIA"])
+explain_signature = (
+    uploaded_files_signature([explain_file]) + (patch_size, stride, target_choice)
+    if explain_file is not None else None
+)
 if explain_file and st.button(
     "Generate Occlusion Sensitivity Map",
     help="Generate the existing occlusion sensitivity visual for the selected image.",
@@ -320,6 +333,7 @@ if explain_file and st.button(
                 patch_size=patch_size, stride=stride)
         st.session_state["aurelis_occlusion_result"] = explanation
         st.session_state["aurelis_occlusion_source"] = research_image
+        st.session_state["aurelis_occlusion_signature"] = explain_signature
         st.toast("Visual explanation generated", icon="✅")
     except (OSError, UnidentifiedImageError, ValueError, RuntimeError) as error:
         st.error("Unable to generate the occlusion map.")
@@ -329,6 +343,8 @@ if explain_file and st.button(
         st.error(f"{type(error).__name__}: {error}")
 
 explanation = st.session_state.get("aurelis_occlusion_result")
+if st.session_state.get("aurelis_occlusion_signature") != explain_signature:
+    explanation = None
 if explanation:
     summary_tab, image_tab, interpretation_tab = st.tabs(["Summary", "Image viewer", "Interpretation"])
     with summary_tab:
@@ -444,11 +460,11 @@ st.caption(
     "No new performance values are estimated or fabricated."
 )
 report_options = ["Stored independent benchmark"]
-if st.session_state.get("aurelis_batch_results"):
+if results:
     report_options.append("Latest batch inference")
-if st.session_state.get("aurelis_calibration_report"):
+if calibration_report and calibration_sweep:
     report_options.append("Latest calibration analysis")
-if st.session_state.get("aurelis_occlusion_result"):
+if explanation:
     report_options.append("Latest occlusion explanation")
 report_choice = st.selectbox("Experiment to report", report_options, key="aurelis_report_source")
 if st.button(
