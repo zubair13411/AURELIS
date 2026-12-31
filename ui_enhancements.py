@@ -537,6 +537,47 @@ html {scroll-padding-top:88px}
     transition:none!important;animation:none!important;transform:none!important;
   }
 }
+
+/* Separate page navigation */
+.aurelis-nav-kicker {
+  color:var(--au-accent-strong);font:600 .62rem/1.4 "DM Sans",sans-serif;
+  letter-spacing:.18em;text-transform:uppercase;margin:.15rem 0 .38rem;
+}
+div[class*="st-key-aurelis_nav_"] button {
+  min-height:44px!important;padding:.45rem .3rem!important;
+  border-radius:5px!important;font-size:clamp(.62rem,.78vw,.77rem)!important;
+  letter-spacing:.015em!important;white-space:normal!important;
+  border:1px solid rgba(105,119,96,.3)!important;
+  transition:transform .2s ease,box-shadow .2s ease,background .2s ease!important;
+}
+div[class*="st-key-aurelis_nav_"] button:hover {
+  transform:translateY(-2px)!important;
+  box-shadow:0 8px 18px rgba(62,74,53,.12)!important;
+}
+div[class*="st-key-aurelis_nav_"] button[kind="primary"] {
+  background:linear-gradient(125deg,#647a63,#435a49)!important;
+  border-color:#536b55!important;color:#fffdf6!important;
+  box-shadow:0 7px 18px rgba(58,75,58,.15)!important;
+}
+div[class*="st-key-aurelis_nav_"] button[kind="primary"] * {color:#fffdf6!important}
+div[class*="st-key-aurelis_home_open_"] button {
+  width:100%;min-height:42px!important;border-radius:5px!important;
+  background:linear-gradient(135deg,#647a63,#465d4c)!important;
+  border:1px solid #536b55!important;color:#fffdf6!important;
+  letter-spacing:.045em!important;
+}
+div[class*="st-key-aurelis_home_open_"] button * {color:#fffdf6!important}
+div[class*="st-key-aurelis_home_open_"] button:hover {
+  transform:translateY(-2px);box-shadow:0 10px 22px rgba(58,75,58,.18)!important;
+}
+.aurelis-launch-card {min-height:190px!important;margin:.3rem 0 .5rem}
+@media(max-width:850px) {
+  div[class*="st-key-aurelis_nav_"] button {min-height:50px!important;font-size:.66rem!important}
+}
+@media(max-width:640px) {
+  div[class*="st-key-aurelis_nav_"] button {min-height:54px!important;padding:.3rem .15rem!important;font-size:.58rem!important}
+  .aurelis-launch-card {min-height:165px!important}
+}
 </style>
 """
 
@@ -957,13 +998,13 @@ def render_header() -> None:
 
 
 def render_landing_overview() -> None:
-    """Render the calm, overview-first product introduction and capability map."""
+    """Render the home overview and direct launch cards for each independent workspace."""
     st.title("AURELIS")
     st.markdown(
         '<div class="aurelis-overline">AURELIS &nbsp; / &nbsp; MEDICAL IMAGING INTELLIGENCE</div>'
         '<div class="aurelis-landing-intro">'
         '<h2>Thoughtful tools.<br><em>Clearer image insight.</em></h2>'
-        '<p>A focused workspace for exploring chest X-ray images, understanding model responses, reviewing calibration and organising research outputs.</p>'
+        '<p>A focused research environment for chest X-ray image analysis, model explainability, calibration, reporting and foundation-model experiments.</p>'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -973,30 +1014,66 @@ def render_landing_overview() -> None:
         '<span><b>01</b> IMAGE ANALYSIS</span>'
         '<span><b>02</b> MODEL EXPLAINABILITY</span>'
         '<span><b>03</b> CALIBRATION</span>'
-        '<span><b>04</b> RESEARCH OUTPUTS</span>'
+        '<span><b>04</b> RESEARCH REPORTS</span>'
+        '<span><b>05</b> FOUNDATION TOOLS</span>'
         '</div>'
-        '<section id="aurelis-landing-capabilities">'
         '<div class="aurelis-section-heading">'
-        '<div><small>THE WORKSPACE / CAPABILITIES</small><h3>Everything, in its right place.</h3></div>'
-        '<p>Move from image input to model review and structured outputs through a set of connected tools.</p>'
-        '</div>'
-        '<div class="aurelis-feature-grid">'
-        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">01 / IMAGE WORKSPACE</span><span class="aurelis-feature-symbol">⌁</span></div><h4>Image analysis</h4><p>Upload individual chest X-rays or ZIP batches, run the existing model and review every processed item.</p><span class="aurelis-feature-tag">Single image · Batch · ZIP</span></article>'
-        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">02 / MODEL INSIGHT</span><span class="aurelis-feature-symbol">◉</span></div><h4>Explainability</h4><p>Generate occlusion sensitivity maps and image overlays to inspect how selected regions influence model scores.</p><span class="aurelis-feature-tag">Heatmap · Overlay · Detail</span></article>'
-        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">03 / SCORE REVIEW</span><span class="aurelis-feature-symbol">⌗</span></div><h4>Calibration lab</h4><p>Load labelled prediction CSVs, inspect reliability bins and compare threshold-based performance metrics.</p><span class="aurelis-feature-tag">CSV · Reliability · Thresholds</span></article>'
-        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">04 / REPORTING</span><span class="aurelis-feature-symbol">▤</span></div><h4>Research reports</h4><p>Package stored benchmark or session outputs into downloadable PDF, CSV and JSON report formats.</p><span class="aurelis-feature-tag">PDF · CSV · JSON</span></article>'
-        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">05 / MODEL EXPLORATION</span><span class="aurelis-feature-symbol">✳</span></div><h4>Research tools</h4><p>Run verified offline ViT ONNX inference and compare compatible foundation representation reports.</p><span class="aurelis-feature-tag">ViT ONNX · Representation</span></article>'
-        '</div></section>'
-        '<section class="aurelis-why-strip"><div><small>WHY AURELIS</small><h3>One workspace.<br>A connected way to work.</h3></div><p>Image exploration, model-response review, calibration and reporting sit within one consistent environment, so each step feels clear and easy to navigate.</p></section>'
-        '<section><div class="aurelis-section-heading"><div><small>THE FLOW / HOW IT WORKS</small><h3>A simple, considered workflow.</h3></div>'
-        '<p>Each tool follows a consistent pattern, from preparing an input to reviewing and exporting results.</p></div>'
+        '<div><small>THE RESEARCH CONSOLE / WORKSPACES</small><h3>Choose one workspace to begin.</h3></div>'
+        '<p>Each workspace opens on its own page. Its controls and outputs stay separate from the other tools.</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+    cards = [
+        ("upload", "01 / IMAGE WORKSPACE", "Image analysis",
+         "Upload individual chest X-rays or ZIP batches, run the model and review the current batch output.",
+         "Single image · Batch · ZIP", "⌁"),
+        ("explainability", "02 / MODEL INSIGHT", "Explainability",
+         "Generate occlusion sensitivity maps and overlays to inspect how image regions influence model scores.",
+         "Heatmap · Overlay · Interpretation", "◉"),
+        ("calibration", "03 / SCORE REVIEW", "Calibration lab",
+         "Use labelled prediction CSVs to inspect reliability bins, calibration metrics and threshold performance.",
+         "CSV · Reliability · Thresholds", "⌗"),
+        ("reports", "04 / RESEARCH OUTPUTS", "Research reports",
+         "Create PDF, CSV and JSON packages from benchmark artifacts or analysis already completed in this session.",
+         "PDF · CSV · JSON", "▤"),
+        ("research", "05 / EXPERIMENTAL MODELS", "Research tools",
+         "Run verified offline ViT ONNX inference and compare compatible foundation-representation reports.",
+         "ViT ONNX · MAE/DINO · Compare", "✳"),
+    ]
+    for row_index in range(0, len(cards), 3):
+        columns = st.columns(3, gap="medium")
+        for column, (page_key, eyebrow, title, description, tags, symbol) in zip(
+            columns, cards[row_index:row_index + 3]
+        ):
+            with column:
+                st.markdown(
+                    '<article class="aurelis-feature-card aurelis-launch-card">'
+                    f'<div class="aurelis-feature-top"><span class="aurelis-feature-number">{eyebrow}</span>'
+                    f'<span class="aurelis-feature-symbol">{symbol}</span></div>'
+                    f'<h4>{title}</h4><p>{description}</p>'
+                    f'<span class="aurelis-feature-tag">{tags}</span></article>',
+                    unsafe_allow_html=True,
+                )
+                if st.button(
+                    f"Open {title}  →",
+                    key=f"aurelis_home_open_{page_key}",
+                    use_container_width=True,
+                ):
+                    st.session_state["aurelis_page"] = page_key
+                    st.rerun()
+    st.markdown(
+        '<section class="aurelis-why-strip"><div><small>WHY AURELIS</small>'
+        '<h3>One console.<br>Five focused workspaces.</h3></div>'
+        '<p>Every feature has its own page, controls and results area. The top navigation keeps all workspaces connected, while Home returns to this overview.</p></section>'
+        '<section><div class="aurelis-section-heading"><div><small>THE FLOW / HOW IT WORKS</small>'
+        '<h3>A clear, repeatable workflow.</h3></div>'
+        '<p>Choose a workspace, complete its task, review the output and move to another page only when needed.</p></div>'
         '<div class="aurelis-how-grid">'
-        '<div class="aurelis-how-step"><span class="aurelis-how-index">01</span><div><strong>Choose a workflow</strong><p>Open image analysis, explainability, calibration, reports or research tools.</p></div></div>'
-        '<div class="aurelis-how-step"><span class="aurelis-how-index">02</span><div><strong>Add your input</strong><p>Select images, a ZIP archive, labelled CSV or model artifacts as required.</p></div></div>'
-        '<div class="aurelis-how-step"><span class="aurelis-how-index">03</span><div><strong>Review the output</strong><p>Inspect predictions, model responses, metrics or representation comparisons.</p></div></div>'
-        '<div class="aurelis-how-step"><span class="aurelis-how-index">04</span><div><strong>Export your work</strong><p>Download the available report files and structured results.</p></div></div>'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">01</span><div><strong>Choose a page</strong><p>Open only the analysis or research tool you need.</p></div></div>'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">02</span><div><strong>Provide input</strong><p>Add the image, labelled CSV or model artifact requested by that tool.</p></div></div>'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">03</span><div><strong>Review results</strong><p>Inspect the output in the same dedicated workspace.</p></div></div>'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">04</span><div><strong>Navigate freely</strong><p>Switch to another workspace or return Home from the top bar.</p></div></div>'
         '</div>'
-        '<div class="aurelis-landing-bottom"><div><h3>Step into the AURELIS workspace.</h3><p>All analysis tools are grouped inside one dedicated workspace, ready when you are.</p></div><span class="aurelis-feature-tag">AURELIS / RESEARCH CONSOLE</span></div>'
         '<div class="aurelis-landing-foot"><span>MEDICAL IMAGING RESEARCH</span><span>IMAGE / INSIGHT / METHOD</span></div>',
         unsafe_allow_html=True,
     )
@@ -1014,9 +1091,10 @@ def _toggle_theme() -> None:
 
 
 def render_sidebar_navigation() -> None:
+    """Render appearance preferences; page routing lives in the persistent top bar."""
     with st.sidebar:
-        st.markdown('<div class="aurelis-side-title">AURELIS / WORKSPACE</div>', unsafe_allow_html=True)
-        st.caption("Navigate your research workspace")
+        st.markdown('<div class="aurelis-side-title">AURELIS / RESEARCH CONSOLE</div>', unsafe_allow_html=True)
+        st.caption("A connected set of independent research workspaces.")
         current_theme = st.session_state.get("aurelis_theme", "light")
         st.button(
             "Switch to dark mode" if current_theme != "dark" else "Switch to light mode",
@@ -1025,16 +1103,7 @@ def render_sidebar_navigation() -> None:
             on_click=_toggle_theme,
         )
         st.divider()
-        links = "".join(
-            '<a class="aurelis-side-link" href="#' + target + '" title="Jump to ' + label + '">'
-            '<span class="aurelis-side-icon">' + icon + '</span><span>' + label + '</span></a>'
-            for icon, label, target in _SECTION_LINKS
-        )
-        st.markdown(links, unsafe_allow_html=True)
-        st.divider()
-        st.caption("Keyboard shortcut")
-        st.code("Ctrl / ⌘  +  K", language=None)
-        st.caption("Use the quick-jump palette to move between sections.")
+        st.caption("Use the six-button navigation bar at the top to switch pages. Home always returns to the overview.")
 
 
 def render_breadcrumb() -> None:
@@ -1045,17 +1114,31 @@ def render_breadcrumb() -> None:
 
 
 def render_top_navigation() -> None:
-    links = "".join(
-        '<a href="#' + target + '" data-section="' + target + '" title="Navigate to ' + label + '">' + label + '</a>'
-        for _, label, target in _SECTION_LINKS
-    )
+    """Render six real page-navigation buttons; each selection changes the active page."""
+    pages = [
+        ("01  Home", "home"),
+        ("02  Image analysis", "upload"),
+        ("03  Explainability", "explainability"),
+        ("04  Calibration", "calibration"),
+        ("05  Reports", "reports"),
+        ("06  Research tools", "research"),
+    ]
+    active_page = st.session_state.get("aurelis_page", "home")
     st.markdown(
-        '<nav class="aurelis-topnav" aria-label="Main navigation">'
-        + links
-        + '<button type="button" id="aurelis-command-trigger" class="aurelis-command-trigger" title="Quick navigation (Ctrl or Command + K)">⌘K&nbsp; Quick jump</button>'
-        + '</nav>',
+        '<div class="aurelis-nav-kicker">AURELIS  /  RESEARCH WORKSPACES</div>',
         unsafe_allow_html=True,
     )
+    columns = st.columns([0.78, 1.18, 1.15, 1.0, 0.78, 1.12], gap="small")
+    for column, (label, page_key) in zip(columns, pages):
+        with column:
+            if st.button(
+                label,
+                key=f"aurelis_nav_{page_key}",
+                type="primary" if active_page == page_key else "secondary",
+                use_container_width=True,
+            ):
+                st.session_state["aurelis_page"] = page_key
+                st.rerun()
 
 
 def render_overview_cards() -> None:
