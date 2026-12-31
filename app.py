@@ -26,7 +26,7 @@ from ui_enhancements import (
     render_workflow_stepper,
 )
 
-st.set_page_config(page_title="AURELIS | Research Prototype", page_icon="🩺", layout="wide")
+st.set_page_config(page_title="AURELIS | Research Prototype", page_icon="A", layout="wide")
 
 @st.cache_resource(show_spinner=False)
 def get_model_session():
