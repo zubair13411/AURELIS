@@ -101,7 +101,7 @@ def predict_image(session, image: Image.Image) -> dict:
     probabilities = predict_probabilities(session, image)
     index = int(np.argmax(probabilities))
     confidence = float(probabilities[index])
-    label = "UNCERTAIN — HUMAN REVIEW NEEDED" if confidence < 0.65 else CLASS_NAMES[index]
+    label = "UNCERTAIN" if confidence < 0.65 else CLASS_NAMES[index]
     return {
         "label": label,
         "confidence": confidence,
@@ -109,7 +109,7 @@ def predict_image(session, image: Image.Image) -> dict:
             name: float(probabilities[i]) for i, name in enumerate(CLASS_NAMES)
         },
         "message": (
-            "Experimental model output only. Not a diagnosis, clinical conclusion, "
-            "treatment recommendation, or triage decision."
+            "The probability breakdown shows how the model distributes its score across "
+            "NORMAL and PNEUMONIA for this image."
         ),
     }

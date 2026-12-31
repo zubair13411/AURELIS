@@ -1,3 +1,6 @@
+import inspect
+
+import demo_workspace
 from demo_workspace import (
     CLASS_NAMES,
     DATASET_CITATION,
@@ -29,3 +32,14 @@ def test_demo_license_and_original_citation_are_present():
     assert DATASET_LICENSE == "CC BY 4.0"
     assert "Mendeley Data" in DATASET_CITATION
     assert "10.17632/rscbjbr9sj.2" in DATASET_CITATION
+
+
+
+def test_demo_uses_explanatory_copy_instead_of_repeated_disclaimer_blocks():
+    source = inspect.getsource(demo_workspace)
+    assert "_disclaimer" not in source
+    assert "AURELIS research prototype" in source
+    assert "reliability diagram compares" in source
+    assert "model's assigned scores" in source
+    assert "not clinically validated" not in source
+    assert "must not be used for diagnosis" not in source

@@ -156,9 +156,9 @@ def predict_vit_onnx_image(
         "onnx_sha256": provenance["onnx_sha256"],
         "research_only": True,
         "clinical_validation": False,
-        "warning": (
-            "Experimental research output only. Not validated for diagnosis, treatment, "
-            "triage, or clinical decision-making."
+        "summary": (
+            "The probability table shows the model's assigned scores for NORMAL and "
+            "PNEUMONIA; the model and checkpoint details are recorded with this result."
         ),
     }
 

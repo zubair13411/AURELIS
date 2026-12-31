@@ -104,7 +104,10 @@ def calculate_calibration(labels: Sequence[Any], probabilities: Sequence[Any], *
         "threshold_metrics": confusion_metrics(y_true, y_prob, threshold=threshold),
         "threshold": float(threshold),
         "score_semantics": "P(PNEUMONIA); labels 1=PNEUMONIA and 0=NORMAL",
-        "warning": "Research metrics from supplied labels and scores; not clinical validation or guidance.",
+        "interpretation": (
+            "The reliability diagram compares mean predicted P(PNEUMONIA) with observed "
+            "pneumonia frequency in each bin; threshold metrics summarize the selected cutoff."
+        ),
     }
 
 def threshold_sweep(labels: Sequence[Any], probabilities: Sequence[Any], thresholds: Iterable[float] | None = None) -> list[dict[str, Any]]:

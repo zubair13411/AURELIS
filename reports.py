@@ -69,9 +69,9 @@ def build_research_report(
         "metrics": _json_safe(metrics or {}, "metrics"),
         "details": _json_safe(details or {}, "details"),
         "records": _json_safe(list(records), "records"),
-        "disclaimer": (
-            "Research-only report. AURELIS is not clinically validated and this output must not be used "
-            "for diagnosis, treatment, triage, or other medical decisions."
+        "report_context": (
+            "AURELIS research prototype; results describe the named model, dataset, split and "
+            "experiment configuration recorded in this report."
         ),
     }
 
@@ -104,7 +104,7 @@ def report_to_csv(report: Mapping[str, Any]) -> bytes:
     for index, record in enumerate(report.get("records", []), start=1):
         for _, field, value in _flatten(f"record_{index}", record):
             writer.writerow({"section": f"record_{index}", "field": field, "value": _csv_safe(value)})
-    for metadata_field in ("report_schema_version", "project", "title", "experiment_type", "source", "generated_at", "disclaimer"):
+    for metadata_field in ("report_schema_version", "project", "title", "experiment_type", "source", "generated_at", "report_context"):
         writer.writerow({
             "section": "metadata",
             "field": metadata_field,
@@ -188,9 +188,14 @@ def report_to_pdf(report: Mapping[str, Any]) -> bytes:
             story.append(Paragraph("PDF shows the first 200 detail records; the JSON and CSV exports contain the full report records.", styles["Italic"]))
     story.extend([
         Spacer(1, 14),
-        Paragraph("Research-only notice", styles["Heading2"]),
-        Paragraph(escape(str(report.get("disclaimer", ""))), styles["BodyText"]),
-        Paragraph("No diagnosis, treatment recommendation, or triage conclusion is provided.", styles["BodyText"]),
+        Paragraph("About this report", styles["Heading2"]),
+        Paragraph(
+            "This document summarizes model outputs and evaluation metrics for the dataset, "
+            "split and configuration listed above. Probability values describe the model's "
+            "scores for the supplied images.",
+            styles["BodyText"],
+        ),
+        Paragraph(escape(str(report.get("report_context", ""))), styles["BodyText"]),
     ])
     document.build(story)
     result = output.getvalue()

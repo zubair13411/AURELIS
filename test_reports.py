@@ -21,6 +21,7 @@ def test_report_payload_has_a_timestamp_and_traceable_source():
     assert report["project"] == "AURELIS" and report["source"] == "final_metrics.json"
     assert report["generated_at"].endswith("+00:00")
     assert report["summary"]["test_images"] == 624
+    assert "AURELIS research prototype" in report["report_context"]
 
 def test_bundle_creates_pdf_csv_and_json_from_same_data():
     bundle = create_report_bundle(sample_report())
@@ -34,7 +35,8 @@ def test_bundle_creates_pdf_csv_and_json_from_same_data():
 def test_pdf_is_parseable_and_contains_report_text():
     reader = PdfReader(io.BytesIO(create_report_bundle(sample_report())["pdf"]))
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
-    assert "AURELIS benchmark report" in text and "Research-only notice" in text
+    assert "AURELIS benchmark report" in text and "About this report" in text
+    assert "No diagnosis" not in text
 
 def test_report_builder_rejects_nonfinite_values():
     with pytest.raises(ValueError):
@@ -62,3 +64,4 @@ def test_csv_export_includes_full_report_provenance():
     assert metadata["experiment_type"] == "independent_model_benchmark"
     assert metadata["source"] == "final_metrics.json"
     assert metadata["generated_at"].endswith("+00:00")
+    assert "AURELIS research prototype" in metadata["report_context"]

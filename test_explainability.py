@@ -44,7 +44,7 @@ def test_preprocess_image_shape_and_dtype():
 
 def test_predict_image_returns_class_scores():
     result = predict_image(MeanScoreSession(), sample_image())
-    assert result["label"] in {"NORMAL", "PNEUMONIA", "UNCERTAIN — HUMAN REVIEW NEEDED"}
+    assert result["label"] in {"NORMAL", "PNEUMONIA", "UNCERTAIN"}
     assert set(result["probabilities"]) == {"NORMAL", "PNEUMONIA"}
     assert sum(result["probabilities"].values()) == pytest.approx(1.0)
     assert predict_probabilities(MeanScoreSession(), sample_image()).shape == (2,)
@@ -59,6 +59,8 @@ def test_occlusion_explanation_returns_heatmap_and_overlay():
     assert result["heatmap_image"].size == (224, 224)
     assert result["overlay_image"].size == (224, 224)
     assert result["target_class"] in {"NORMAL", "PNEUMONIA"}
+    assert "patches whose removal lowered" in result["explanation_note"].lower()
+    assert "clinical evidence" not in result["explanation_note"].lower()
 
 
 def test_target_class_can_be_selected_by_name():

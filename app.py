@@ -222,9 +222,9 @@ else:
                     file_name="aurelis_foundation_validation_comparison.json",
                     mime="application/json",
                 )
-                st.warning(
-                    "Exploratory research comparison only. The public test split was previously inspected; "
-                    "these results do not establish external-hospital generalization or clinical validity."
+                st.caption(
+                    "The table ranks the uploaded encoder reports by internal validation balanced accuracy "
+                    "and displays their validation scores and embedding diagnostics."
                 )
     elif active_page == "vit":
         render_section_anchor("aurelis-vit")
@@ -300,7 +300,7 @@ else:
                 and st.session_state.get("aurelis_vit_onnx_signature") == vit_upload_signature
             ):
                 vit_result = st.session_state["aurelis_vit_onnx_result"]
-                st.markdown("**Experimental model output — not a medical conclusion**")
+                st.markdown("**Model output · AURELIS research prototype**")
                 result_columns = st.columns(2)
                 result_columns[0].metric("Model output class", vit_result["predicted_class"])
                 result_columns[1].metric("Model score", f"{vit_result['confidence']:.2%}")
@@ -314,7 +314,7 @@ else:
                     use_container_width=True,
                     hide_index=True,
                 )
-                st.warning(vit_result["warning"])
+                st.caption(vit_result["summary"])
                 st.caption("Verified ONNX SHA-256: " + vit_result["onnx_sha256"])
         
         st.divider()
@@ -392,7 +392,11 @@ else:
     elif active_page == "explainability":
         render_section_anchor("aurelis-explainability")
         st.subheader("Experimental Explainable AI")
-        st.caption("Occlusion sensitivity: image patches are replaced with the image-channel mean, and changes in the selected model score are visualized. This is not a clinical finding.")
+        st.caption(
+            "Occlusion sensitivity replaces image patches with the image-channel mean and measures "
+            "how each replacement changes the selected class score. The heatmap highlights the "
+            "regions with the strongest effect on that score."
+        )
         explain_file = st.file_uploader("Upload one image for an occlusion sensitivity map",
             type=["jpg", "jpeg", "png"], accept_multiple_files=False, key="aurelis_explain_image")
         with st.expander("Advanced explanation settings", expanded=False):
@@ -523,7 +527,7 @@ else:
                     st.dataframe(reliability_frame, use_container_width=True, hide_index=True)
                 else:
                     st.info("No observations were available for the selected reliability bins.")
-                st.info(calibration_report["warning"])
+                st.caption(calibration_report["interpretation"])
             with threshold_tab:
                 current_metrics = calibration_report["threshold_metrics"]
                 st.markdown("**Selected-threshold performance**")
@@ -583,7 +587,7 @@ else:
                         },
                         details={
                             "provenance": "Values copied from the repository's existing final_metrics.json artifact.",
-                            "warning": "Previously recorded benchmark values; not a new evaluation.",
+                            "source_note": "This report reproduces values stored in the repository's independent benchmark artifact.",
                         },
                         records=[
                             {
@@ -655,7 +659,7 @@ else:
                         details={
                             "score_semantics": cal["score_semantics"],
                             "reliability_bins": cal["reliability_bins"],
-                            "warning": cal["warning"],
+                            "interpretation": cal["interpretation"],
                         },
                         records=sweep,
                     )

@@ -85,8 +85,8 @@ def compute_occlusion_explanation(
     """Calculate a patch-occlusion sensitivity map for the selected class.
 
     Positive impact means replacing that patch with the image-channel mean
-    reduced the target-class score. It is a model-sensitivity visualization,
-    not a localization or clinical finding.
+    reduced the target-class score. The map shows which image regions most
+    influenced the selected class score in this model run.
     """
     if not isinstance(image, Image.Image):
         raise TypeError("image must be a PIL Image.")
@@ -150,7 +150,8 @@ def compute_occlusion_explanation(
         "heatmap_image": heatmap_image,
         "overlay_image": overlay_image,
         "explanation_note": (
-            "Occlusion sensitivity only: positive regions reduced the selected model score when hidden. "
-            "This visualization does not identify disease or provide clinical evidence."
+            "Highlighted positive regions mark patches whose removal lowered the selected class score. "
+            "Stronger highlights indicate greater score sensitivity in this model run; the overlay "
+            "places those regions back onto the original image."
         ),
     }

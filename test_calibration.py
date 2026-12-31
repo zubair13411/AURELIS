@@ -14,6 +14,7 @@ def test_brier_and_ece_for_known_probabilities():
     assert report["brier_score"] == pytest.approx(0.005)
     assert report["ece"] == pytest.approx(0.05)
     assert report["positive_count"] == 2 and report["negative_count"] == 2
+    assert "reliability diagram compares" in report["interpretation"].lower()
 
 def test_reliability_bins_keep_empty_bins_and_include_probability_one():
     bins = reliability_bins([0, 1], [0.0, 1.0], n_bins=4)

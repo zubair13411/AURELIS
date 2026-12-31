@@ -1252,7 +1252,7 @@ def render_quick_tour() -> None:
                 <li><b>Reports</b> — export the results already generated in this session.</li>
                 <li><b>Research tools</b> — access the optional ViT ONNX and representation comparison workflows.</li>
               </ol>
-              <span class="aurelis-ui-muted">All outputs remain experimental and are not for medical decision-making.</span>
+              <span class="aurelis-ui-muted">Follow each stage from image input to model-score interpretation and research report export.</span>
             </div>
             """,
             unsafe_allow_html=True,

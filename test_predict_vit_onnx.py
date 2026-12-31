@@ -83,7 +83,7 @@ def test_onnx_vit_prediction_checks_provenance_and_returns_probabilities(tmp_pat
     assert 0 <= result["confidence"] <= 1
     assert result["research_only"] is True
     assert result["clinical_validation"] is False
-    assert "not validated" in result["warning"].lower()
+    assert "probability table" in result["summary"].lower()
 
 
 def test_onnx_vit_prediction_rejects_hash_mismatch(tmp_path):
