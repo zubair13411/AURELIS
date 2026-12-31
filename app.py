@@ -1,3 +1,4 @@
+import base64
 import csv
 import hashlib
 import io
@@ -87,11 +88,15 @@ st.markdown(
     """,
     unsafe_allow_html=True,
 )
+brand_icon_path = Path(__file__).resolve().parent / "assets" / "aurelis-brand-mark.webp"
+brand_icon_data = base64.b64encode(brand_icon_path.read_bytes()).decode("ascii")
 brand_column, demo_column = st.columns([8, 1.25])
 with brand_column:
     st.markdown(
         '<div class="aurelis-workspace-brand">'
-        '<span class="aurelis-brand-mark">A</span>'
+        '<span class="aurelis-brand-mark">'
+        f'<img class="aurelis-brand-image" src="data:image/webp;base64,{brand_icon_data}" alt="AURELIS emblem">'
+        '</span>'
         '<span><strong>AURELIS</strong><small>MEDICAL IMAGING RESEARCH WORKSPACE</small></span>'
         '</div>',
         unsafe_allow_html=True,

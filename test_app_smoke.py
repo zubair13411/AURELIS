@@ -96,3 +96,16 @@ def test_aurelis_brand_mark_rotates_only_during_upward_scroll():
     assert "aurelisBrandScroll" in _BRAND_SCROLL_SCRIPT
     assert "420" in _BRAND_SCROLL_SCRIPT
     assert "_BRAND_SCROLL_SCRIPT" in inspect.getsource(render_ui_foundation)
+
+
+def test_aurelis_header_uses_the_uploaded_brand_mark_asset():
+    from pathlib import Path
+
+    asset = Path("assets/aurelis-brand-mark.webp")
+    source = Path("app.py").read_text(encoding="utf-8")
+    styles = Path("ui_enhancements.py").read_text(encoding="utf-8")
+
+    assert asset.is_file() and asset.stat().st_size > 1000
+    assert "aurelis-brand-image" in source
+    assert "data:image/webp;base64," in source
+    assert ".aurelis-brand-image" in styles

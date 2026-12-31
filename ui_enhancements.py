@@ -393,8 +393,12 @@ html {scroll-padding-top:88px}
   width:42px;height:42px;border-radius:50%;
   border:1px solid rgba(130,117,82,.35);
   background:radial-gradient(circle at 35% 28%,#fbf8ef,#e6e1d2 75%);
-  color:#536755;box-shadow:inset 0 0 0 3px rgba(255,255,255,.42),0 4px 12px rgba(65,65,48,.07);
-  font:600 1.45rem/1 "Cormorant Garamond",serif;
+  color:#536755;overflow:visible;
+  box-shadow:inset 0 0 0 3px rgba(255,255,255,.42),0 4px 12px rgba(65,65,48,.07);
+}
+.aurelis-brand-image {
+  display:block;width:100%;height:100%;padding:2px;
+  object-fit:contain;border-radius:50%;pointer-events:none;
 }
 .aurelis-workspace-brand strong {font-size:.82rem;letter-spacing:.19em}
 .aurelis-workspace-brand small {letter-spacing:.15em}
