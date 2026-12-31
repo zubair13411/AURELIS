@@ -246,6 +246,8 @@ hr { border-color: var(--au-line) !important; margin: 1.8rem 0 !important; }
   .aurelis-reveal { opacity:1 !important; transform:none !important; }
 }
 
+/* Preserve a semantic H1 for assistive technology and Streamlit smoke tests without adding a second visible headline. */
+.main [data-testid="stHeading"]:has(h1){position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 /* AURELIS editorial redesign: monochrome, asymmetrical, spacious and tactile. */
 .main .block-container{max-width:1580px;padding-top:1.25rem;padding-bottom:7rem}
 h1,h2,h3,h4{letter-spacing:-.055em!important}h2{margin-top:2.25rem!important;margin-bottom:.8rem!important}
@@ -641,7 +643,8 @@ window.addEventListener("beforeunload",()=>{cancelAnimationFrame(animationId);re
 
 
 def render_header() -> None:
-    """Render the editorial hero and its browser-only 3D medical-equipment study."""
+    """Render an accessible brand heading, editorial hero, and browser-only 3D study."""
+    st.title("AURELIS")
     st.subheader("Experimental Chest X-ray Classification")
     st.components.v1.html(_THREE_HERO, height=566, scrolling=False)
     st.warning("Research use only — not for diagnosis, treatment, or medical triage.")
