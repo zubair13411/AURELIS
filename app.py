@@ -43,7 +43,7 @@ def get_model_session():
 
 
 
-# Home plus six separate feature routes; each route renders only its own widgets.
+# Home plus six independent feature routes; only the selected route renders controls.
 _PAGE_KEYS = {"home", "upload", "explainability", "calibration", "reports", "vit", "research"}
 st.session_state.setdefault("aurelis_page", "home")
 if st.session_state.get("aurelis_page") not in _PAGE_KEYS:
@@ -79,15 +79,15 @@ else:
         unsafe_allow_html=True,
     )
 
-    # Reports read prior completed outputs from session state without rendering
-    # the source workspaces' controls on the Reports page.
+    # Reports read completed outputs from session state without showing the
+    # original feature pages' widgets.
     results = st.session_state.get("aurelis_batch_results", [])
     explanation = st.session_state.get("aurelis_occlusion_result")
     calibration_report = st.session_state.get("aurelis_calibration_report")
     calibration_sweep = st.session_state.get("aurelis_calibration_sweep")
 
     if active_page == "research":
-render_section_anchor("aurelis-research")
+        render_section_anchor("aurelis-research")
         st.subheader("Foundation model research")
         st.caption("MAE/DINO experiment tracks and foundation-representation research.")
         with st.expander("MAE and DINO-inspired Vision Transformer research tracks", expanded=True):
@@ -110,9 +110,7 @@ render_section_anchor("aurelis-research")
             )
         
         st.divider()
-        
-        st.divider()
-with st.expander("Foundation Representation Comparison", expanded=True):
+        with st.expander("Foundation Representation Comparison", expanded=True):
             st.caption(
                 "Compare two or more frozen-encoder probe reports. Reports must share the exact "
                 "training-dataset SHA-256 fingerprint, seed, class order, training-image count, "
@@ -186,14 +184,11 @@ with st.expander("Foundation Representation Comparison", expanded=True):
                     "Exploratory research comparison only. The public test split was previously inspected; "
                     "these results do not establish external-hospital generalization or clinical validity."
                 )
-
-    elif active_page == "upload":
-        
     elif active_page == "vit":
         render_section_anchor("aurelis-vit")
         st.subheader("Offline ViT ONNX Research Inference")
         st.caption("Run a verified, research-only Vision Transformer ONNX model using its matching export metadata.")
-with st.expander("Model inputs and inference", expanded=True):
+        with st.expander("Model inputs and inference", expanded=True):
             st.caption(
                 "Use a fine-tuned ViT ONNX model and its matching export metadata from a validated "
                 "experiment package. The model hash, foundation provenance, research-only flags, "
@@ -281,9 +276,8 @@ with st.expander("Model inputs and inference", expanded=True):
                 st.caption("Verified ONNX SHA-256: " + vit_result["onnx_sha256"])
         
         st.divider()
-        
     elif active_page == "upload":
-render_section_anchor("aurelis-upload")
+        render_section_anchor("aurelis-upload")
         st.subheader("Image analysis workspace")
         st.caption("Prepare an image batch, review the experimental output, and export your research records.")
         render_workflow_stepper()
@@ -353,10 +347,8 @@ render_section_anchor("aurelis-upload")
                 st.rerun()
         
         st.divider()
-
     elif active_page == "explainability":
-    elif active_page == "explainability":
-render_section_anchor("aurelis-explainability")
+        render_section_anchor("aurelis-explainability")
         st.subheader("Experimental Explainable AI")
         st.caption("Occlusion sensitivity: image patches are replaced with the image-channel mean, and changes in the selected model score are visualized. This is not a clinical finding.")
         explain_file = st.file_uploader("Upload one image for an occlusion sensitivity map",
@@ -420,10 +412,8 @@ render_section_anchor("aurelis-explainability")
                 st.info(explanation["explanation_note"])
         
         st.divider()
-
     elif active_page == "calibration":
-    elif active_page == "calibration":
-render_section_anchor("aurelis-calibration")
+        render_section_anchor("aurelis-calibration")
         st.subheader("Experimental Model Calibration & Threshold Explorer")
         st.caption("Upload labelled predictions containing the true label and the model's P(PNEUMONIA) score. This tool calculates research calibration and threshold metrics from those supplied rows only.")
         calibration_signature = None
@@ -512,10 +502,8 @@ render_section_anchor("aurelis-calibration")
         
         
         st.divider()
-
     elif active_page == "reports":
-    elif active_page == "reports":
-render_section_anchor("aurelis-reports")
+        render_section_anchor("aurelis-reports")
         st.subheader("Automated Research Report Generator")
         st.caption(
             "Create PDF, CSV, and JSON exports from an existing benchmark artifact or results generated in this session. "
