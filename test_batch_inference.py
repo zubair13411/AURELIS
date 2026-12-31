@@ -1,4 +1,6 @@
+import csv
 import io
+import json
 import zipfile
 
 import pytest
@@ -118,7 +120,11 @@ def test_csv_export_includes_success_and_error_rows():
     ]
     content = results_to_csv(rows).decode("utf-8-sig")
     assert "source_file,image_file,status,prediction,confidence,probabilities,message,error" in content
-    assert '"NORMAL": 0.81' in content and '"PNEUMONIA": 0.19' in content
+    exported_rows = list(csv.DictReader(io.StringIO(content)))
+    assert json.loads(exported_rows[0]["probabilities"]) == {
+        "NORMAL": 0.81,
+        "PNEUMONIA": 0.19,
+    }
     assert "a.png,a.png,SUCCESS,NORMAL,0.810000" in content
     assert "b.png,b.png,ERROR" in content
     assert "corrupt image" in content
