@@ -19,7 +19,7 @@ _SECTION_LINKS = [
 
 def render_ui_foundation() -> None:
     """Inject the visual system and optional browser-only interactions."""
-    theme = st.session_state.get("aurelis_theme", "light")
+    theme = st.session_state.get("aurelis_theme", "dark")
     st.markdown(_BASE_CSS, unsafe_allow_html=True)
     st.markdown(_theme_css(theme), unsafe_allow_html=True)
     # Brand rotation is lightweight and remains available on the landing page too.
@@ -94,12 +94,13 @@ def _theme_css(theme: str) -> str:
 _BASE_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
-:root { color-scheme: light; }
+:root { color-scheme: dark; }
 html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .stApp, .stApp * { font-family: 'DM Sans', Inter, 'Segoe UI', sans-serif; }
 .main .block-container { max-width: 1440px; padding-top: 1.35rem; padding-bottom: 6rem; animation: aurelis-page-enter .55s ease both; }
 @keyframes aurelis-page-enter { from { opacity:0; transform:translateY(9px); } to { opacity:1; transform:translateY(0); } }
-[data-testid="stSidebar"] { min-width: 238px; }
+[data-testid="stSidebar"],
+[data-testid="stSidebarCollapsedControl"] { display: none !important; }
 [data-testid="stSidebar"] > div { padding-top: 1.3rem; }
 h1, h2, h3, h4 { font-family: Manrope, Inter, sans-serif !important; letter-spacing: -.035em !important; color: var(--au-ink) !important; }
 h1 { font-size: clamp(2.65rem, 5vw, 4.45rem) !important; line-height: 1.02 !important; font-weight: 800 !important; margin-bottom: .15rem !important; }
@@ -267,6 +268,21 @@ hr{margin:2.35rem 0!important}
 .aurelis-step-number{border-radius:3px!important;background:#e8ebed!important;color:#303a40!important}
 .aurelis-side-link{border-radius:4px!important}.aurelis-side-link:hover{background:rgba(90,101,110,.10)!important;transform:translateX(5px)}
 .aurelis-side-icon{border-radius:3px!important;background:#e7eaec!important;color:#303a40!important}
+.st-key-aurelis_theme_toggle button {
+  min-height:34px!important;padding:.35rem .6rem!important;
+  border:1px solid var(--au-line)!important;border-radius:4px!important;
+  background:var(--au-surface-2)!important;color:var(--au-ink)!important;
+  box-shadow:none!important;font-size:.64rem!important;font-weight:700!important;
+  letter-spacing:.11em!important;transition:background .18s ease,border-color .18s ease,transform .18s ease!important;
+}
+.st-key-aurelis_theme_toggle button:hover {
+  border-color:var(--au-accent)!important;transform:translateY(-1px);
+  filter:brightness(1.06);
+}
+.st-key-aurelis_theme_toggle button:focus-visible {
+  outline:2px solid var(--au-accent-strong)!important;outline-offset:2px;
+}
+.st-key-aurelis_demo_open {margin-top:-.28rem}
 .stButton button,.stDownloadButton button,[data-testid="stPopover"] button{border-radius:4px!important;position:relative;overflow:hidden}
 .stButton button:hover,.stDownloadButton button:hover{box-shadow:0 14px 32px rgba(23,31,36,.13)!important}
 .stButton button::before,.stDownloadButton button::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(130px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.24),transparent 72%);opacity:0;transition:opacity .2s ease}
@@ -1160,24 +1176,21 @@ def _next_theme(current_theme: str) -> str:
 
 def _toggle_theme() -> None:
     """Toggle the session-scoped AURELIS appearance preference."""
-    current = st.session_state.get("aurelis_theme", "light")
+    current = st.session_state.get("aurelis_theme", "dark")
     st.session_state["aurelis_theme"] = _next_theme(current)
 
 
-def render_sidebar_navigation() -> None:
-    """Render appearance preferences; page routing lives in the persistent top bar."""
-    with st.sidebar:
-        st.markdown('<div class="aurelis-side-title">AURELIS / RESEARCH CONSOLE</div>', unsafe_allow_html=True)
-        st.caption("A connected set of independent research workspaces.")
-        current_theme = st.session_state.get("aurelis_theme", "light")
-        st.button(
-            "Switch to dark mode" if current_theme != "dark" else "Switch to light mode",
-            key="aurelis_theme_toggle",
-            use_container_width=True,
-            on_click=_toggle_theme,
-        )
-        st.divider()
-        st.caption("Use the six-button navigation bar at the top to switch pages. Home always returns to the overview.")
+def render_theme_toggle() -> None:
+    """Render one compact dark/light switch above the Demo action."""
+    current_theme = st.session_state.get("aurelis_theme", "dark")
+    label = "☼  LIGHT MODE" if current_theme == "dark" else "◐  DARK MODE"
+    st.button(
+        label,
+        key="aurelis_theme_toggle",
+        use_container_width=True,
+        on_click=_toggle_theme,
+        help="Switch between the dark and light AURELIS appearance.",
+    )
 
 
 def render_breadcrumb() -> None:

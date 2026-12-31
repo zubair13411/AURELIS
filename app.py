@@ -33,7 +33,7 @@ from ui_enhancements import (
     render_overview_cards,
     render_quick_tour,
     render_section_anchor,
-    render_sidebar_navigation,
+    render_theme_toggle,
     render_top_navigation,
     render_ui_foundation,
     render_workflow_stepper,
@@ -62,6 +62,7 @@ if st.session_state.get("aurelis_page") not in _PAGE_KEYS:
 active_page = st.session_state["aurelis_page"]
 
 st.session_state.setdefault("aurelis_mode", "workspace")
+st.session_state.setdefault("aurelis_theme", "dark")
 render_ui_foundation()
 
 # Demo is isolated and read-only: normal upload widgets are not rendered in this mode.
@@ -69,7 +70,6 @@ if st.session_state.get("aurelis_mode") == "demo":
     render_demo_workspace(get_model_session)
     st.stop()
 
-render_sidebar_navigation()
 st.markdown(
     """
     <style>
@@ -99,7 +99,7 @@ st.markdown(
 )
 brand_icon_path = Path(__file__).resolve().parent / "assets" / "aurelis-brand-mark.webp"
 brand_icon_data = base64.b64encode(brand_icon_path.read_bytes()).decode("ascii")
-brand_column, demo_column = st.columns([8, 1.25])
+brand_column, action_column = st.columns([8, 1.45])
 with brand_column:
     st.markdown(
         '<div class="aurelis-workspace-brand">'
@@ -110,7 +110,8 @@ with brand_column:
         '</div>',
         unsafe_allow_html=True,
     )
-with demo_column:
+with action_column:
+    render_theme_toggle()
     if st.button("DEMO", key="aurelis_demo_open", use_container_width=True):
         st.session_state["aurelis_mode"] = "demo"
         st.session_state["aurelis_demo_page"] = "overview"

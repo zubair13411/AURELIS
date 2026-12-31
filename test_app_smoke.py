@@ -126,3 +126,19 @@ def test_aurelis_result_explanation_helpers_are_connected_to_both_workspaces():
     assert "explain_occlusion" in demo_source
     assert "explain_calibration" in demo_source
     assert 'render_live_literature_context("FOUNDATION")' in demo_source
+
+
+
+def test_workspace_has_one_header_theme_switch_and_no_sidebar_toggle():
+    from pathlib import Path
+
+    app_source = Path("app.py").read_text(encoding="utf-8")
+    ui_source = Path("ui_enhancements.py").read_text(encoding="utf-8")
+
+    assert 'st.session_state.setdefault("aurelis_theme", "dark")' in app_source
+    assert "render_theme_toggle()" in app_source
+    assert "render_sidebar_navigation()" not in app_source
+    assert "Switch to dark mode" not in ui_source
+    assert "Switch to light mode" not in ui_source
+    assert 'label = "☼  LIGHT MODE" if current_theme == "dark" else "◐  DARK MODE"' in ui_source
+    assert '[data-testid="stSidebarCollapsedControl"] { display: none !important; }' in ui_source
