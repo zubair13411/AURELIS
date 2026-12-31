@@ -18,6 +18,7 @@ from upload_state import safe_upload_suffix, uploaded_files_signature
 from ui_enhancements import (
     render_breadcrumb,
     render_header,
+    render_landing_overview,
     render_overview_cards,
     render_quick_tour,
     render_section_anchor,
@@ -27,7 +28,12 @@ from ui_enhancements import (
     render_workflow_stepper,
 )
 
-st.set_page_config(page_title="AURELIS | Research Prototype", page_icon="A", layout="wide")
+st.set_page_config(
+    page_title="AURELIS | Medical Imaging Workspace",
+    page_icon="A",
+    layout="wide",
+    initial_sidebar_state="collapsed",
+)
 
 @st.cache_resource(show_spinner=False)
 def get_model_session():
@@ -35,14 +41,40 @@ def get_model_session():
     return load_session()
 
 
-# Presentation layer only: no changes to inference, model, data, or report logic.
+# The landing dashboard is the default entry point. Workspace tools render only on request.
+st.session_state.setdefault("aurelis_view", "overview")
 render_ui_foundation()
+
+if st.session_state.get("aurelis_view") != "workspace":
+    render_landing_overview()
+    enter_col_left, enter_col_center, enter_col_right = st.columns([1.2, 1.6, 1.2])
+    with enter_col_center:
+        if st.button(
+            "Use AURELIS  →",
+            key="aurelis_enter_workspace",
+            type="primary",
+            use_container_width=True,
+            help="Open image analysis, explainability, calibration, reporting and research tools.",
+        ):
+            st.session_state["aurelis_view"] = "workspace"
+            st.rerun()
+    st.stop()
+
 render_sidebar_navigation()
+workspace_brand_col, workspace_back_col = st.columns([5, 1.25], vertical_alignment="center")
+with workspace_brand_col:
+    st.markdown(
+        '<div class="aurelis-workspace-brand"><span class="aurelis-brand-mark">A</span>'
+        '<span><strong>AURELIS</strong><small>MEDICAL IMAGING RESEARCH WORKSPACE</small></span></div>',
+        unsafe_allow_html=True,
+    )
+with workspace_back_col:
+    if st.button("← Overview", key="aurelis_back_to_overview", use_container_width=True):
+        st.session_state["aurelis_view"] = "overview"
+        st.rerun()
 render_header()
 render_breadcrumb()
 render_top_navigation()
-render_overview_cards()
-render_quick_tour()
 
 render_section_anchor("aurelis-research")
 st.subheader("Research tools")

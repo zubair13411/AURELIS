@@ -1,24 +1,27 @@
 from streamlit.testing.v1 import AppTest
 
 
-def test_streamlit_app_hides_public_benchmark_and_keeps_core_sections():
+def test_aurelis_opens_on_overview_before_workspace_tools():
     app = AppTest.from_file("app.py", default_timeout=30).run()
     assert not app.exception
     assert app.title[0].value == "AURELIS"
-    subheaders = {element.value for element in app.subheader}
-    assert "Experimental Chest X-ray Classification" in subheaders
-    assert "Experimental Explainable AI" in subheaders
-    assert "AURELIS Foundation Model Lab" not in subheaders
-    assert "Download Foundation Model Lab experiment summary (JSON)" not in {button.label for button in app.get("download_button")}
-    assert any("not for diagnosis, treatment, or medical triage" in warning.value for warning in app.warning)
-    rendered_text = " ".join(
+    assert "Use AURELIS  →" in {button.label for button in app.button}
+    assert len(app.get("file_uploader")) == 0
+    landing_text = " ".join(
         [element.value for element in app.markdown]
         + [element.value for element in app.caption]
-        + [element.value for element in app.subheader]
     )
-    assert "83.65%" not in rendered_text
-    assert "78.38%" not in rendered_text
-    assert "no longer an untouched confirmatory holdout" not in rendered_text
+    assert "Thoughtful tools" in landing_text
+    assert "aurelis-feature-grid" in landing_text
+    assert "HOW IT WORKS" in landing_text
+    assert "WHY AURELIS" in landing_text
+
+    enter_button = next(button for button in app.button if button.key == "aurelis_enter_workspace")
+    enter_button.click().run()
+    assert not app.exception
+    assert "Medical Imaging Research Workspace" in {element.value for element in app.subheader}
+    subheaders = {element.value for element in app.subheader}
+    assert "Experimental Explainable AI" in subheaders
     assert "Experimental Model Calibration & Threshold Explorer" in subheaders
     assert "Automated Research Report Generator" in subheaders
     assert "Generate PDF + CSV + JSON report package" in {button.label for button in app.button}
@@ -35,3 +38,9 @@ def test_streamlit_app_hides_public_benchmark_and_keeps_core_sections():
         "Upload matching ViT ONNX export metadata JSON",
         "Upload two or more foundation linear-probe JSON reports",
     }
+
+    back_button = next(button for button in app.button if button.key == "aurelis_back_to_overview")
+    back_button.click().run()
+    assert not app.exception
+    assert len(app.get("file_uploader")) == 0
+    assert "Use AURELIS  →" in {button.label for button in app.button}

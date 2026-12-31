@@ -22,9 +22,9 @@ def render_ui_foundation() -> None:
     theme = st.session_state.get("aurelis_theme", "light")
     st.markdown(_BASE_CSS, unsafe_allow_html=True)
     st.markdown(_theme_css(theme), unsafe_allow_html=True)
-    # Browser-only polish: progress bar, command palette, image zoom, and reveal effects.
-    # The rest of the page remains fully usable if the embedded script is blocked.
-    st.components.v1.html(_INTERACTION_SCRIPT, height=0, width=0, scrolling=False)
+    # Keep workspace-only floating controls out of the initial overview screen.
+    if st.session_state.get("aurelis_view", "overview") == "workspace":
+        st.components.v1.html(_INTERACTION_SCRIPT, height=0, width=0, scrolling=False)
 
 
 def _theme_css(theme: str) -> str:
@@ -68,30 +68,30 @@ def _theme_css(theme: str) -> str:
     return """
     <style>
     .stApp {
-      --au-bg: #f2f4f5;
-      --au-surface: rgba(255,255,255,.86);
-      --au-surface-2: #ffffff;
-      --au-ink: #171c20;
-      --au-muted: #6b747b;
-      --au-line: rgba(28,37,43,.13);
-      --au-accent: #68747d;
-      --au-accent-strong: #303a41;
-      --au-shadow: 0 18px 48px rgba(53,48,35,.075);
+      --au-bg: #f3efe6;
+      --au-surface: rgba(251,248,240,.88);
+      --au-surface-2: #fbf8f0;
+      --au-ink: #292d28;
+      --au-muted: #77776c;
+      --au-line: rgba(75,78,63,.16);
+      --au-accent: #89917c;
+      --au-accent-strong: #50665a;
+      --au-shadow: 0 18px 48px rgba(76,67,48,.075);
       background:
-        radial-gradient(ellipse at 10% 3%, rgba(180,188,193,.18), transparent 34%),
-        radial-gradient(ellipse at 95% 16%, rgba(135,146,154,.12), transparent 29%),
+        radial-gradient(ellipse at 10% 3%, rgba(199,183,146,.18), transparent 34%),
+        radial-gradient(ellipse at 95% 16%, rgba(139,157,137,.13), transparent 29%),
         var(--au-bg) !important;
       color: var(--au-ink);
     }
     [data-testid="stAppViewContainer"], [data-testid="stHeader"] { background: transparent !important; }
-    [data-testid="stSidebar"] { background: rgba(249,250,250,.92) !important; border-right: 1px solid var(--au-line); }
+    [data-testid="stSidebar"] { background: rgba(243,239,230,.96) !important; border-right: 1px solid var(--au-line); }
     </style>
     """
 
 
 _BASE_CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
 :root { color-scheme: light; }
 html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .stApp, .stApp * { font-family: 'DM Sans', Inter, 'Segoe UI', sans-serif; }
@@ -282,6 +282,59 @@ img[role="button"]:focus-visible,#aurelis-command-panel button:focus-visible,#au
 @media(max-width:950px){.aurelis-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aurelis-overview-card:nth-child(2),.aurelis-overview-card:nth-child(4){margin-top:0}}
 @media(max-width:640px){.main .block-container{padding-left:.8rem;padding-right:.8rem}.aurelis-overview-grid{gap:.55rem}.aurelis-overview-card{min-height:126px!important;padding:.85rem!important}}
 @media(prefers-reduced-motion:reduce){.aurelis-reveal{filter:none!important;transform:none!important}}
+
+
+
+/* AURELIS calm vintage / medical research direction */
+.main .block-container{max-width:1320px;padding-top:1.15rem;padding-bottom:5rem}
+.aurelis-landing-shell{color:var(--au-ink);padding:.1rem 0 1.2rem}
+.aurelis-landing-shell .aurelis-overline{display:flex;align-items:center;gap:.7rem;color:var(--au-accent-strong);font:600 .68rem/1.4 "DM Sans",sans-serif;letter-spacing:.18em;text-transform:uppercase}
+.aurelis-landing-shell .aurelis-overline:before{content:"";width:28px;height:1px;background:#a39169}
+.aurelis-landing-intro{display:grid;grid-template-columns:1fr auto;align-items:end;gap:1.5rem;margin:1.25rem 0 1.2rem}
+.aurelis-landing-intro h2{font:500 clamp(2.5rem,5.1vw,4.2rem)/.98 "Cormorant Garamond",Georgia,serif!important;letter-spacing:-.035em!important;margin:0!important;max-width:13ch;color:var(--au-ink)!important}
+.aurelis-landing-intro h2 em{font-weight:400;color:#7f8b77}
+.aurelis-landing-intro p{max-width:390px;margin:0 0 .35rem;color:var(--au-muted);font-size:.94rem;line-height:1.75}
+.aurelis-landing-meta{display:flex;gap:1.4rem;flex-wrap:wrap;padding:.9rem 0;border-top:1px solid var(--au-line);border-bottom:1px solid var(--au-line);color:var(--au-muted);font:600 .65rem/1.5 "DM Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.aurelis-landing-meta span{display:flex;align-items:center;gap:.45rem}
+.aurelis-landing-meta b{color:var(--au-accent-strong);font-weight:700}
+.aurelis-section-heading{display:flex;align-items:end;justify-content:space-between;gap:1rem;margin:2.1rem 0 .9rem}
+.aurelis-section-heading small{color:var(--au-accent-strong);font:600 .65rem/1.5 "DM Sans",sans-serif;letter-spacing:.16em;text-transform:uppercase}
+.aurelis-section-heading h3{font:500 clamp(1.9rem,3.3vw,2.7rem)/1 "Cormorant Garamond",Georgia,serif!important;letter-spacing:-.02em!important;margin:.22rem 0 0!important;color:var(--au-ink)!important}
+.aurelis-section-heading p{max-width:330px;margin:0;color:var(--au-muted);font-size:.82rem;line-height:1.6}
+.aurelis-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.aurelis-feature-card{position:relative;min-height:174px;padding:1.05rem 1.1rem 1rem;border:1px solid var(--au-line);background:linear-gradient(145deg,rgba(255,253,247,.84),rgba(237,233,221,.72));box-shadow:0 8px 24px rgba(72,65,48,.035);overflow:hidden;transition:transform .28s cubic-bezier(.2,.7,.2,1),box-shadow .28s ease,border-color .28s ease;animation:aurelis-soft-arrive .65s both}
+.aurelis-feature-card:nth-child(2){animation-delay:.06s}.aurelis-feature-card:nth-child(3){animation-delay:.12s}.aurelis-feature-card:nth-child(4){animation-delay:.18s}.aurelis-feature-card:nth-child(5){animation-delay:.24s}
+.aurelis-feature-card:after{content:"";position:absolute;right:-34px;bottom:-56px;width:130px;height:130px;border:1px solid rgba(128,139,117,.18);border-radius:50%;box-shadow:0 0 0 14px rgba(128,139,117,.035),0 0 0 30px rgba(128,139,117,.025);pointer-events:none}
+.aurelis-feature-card:hover{transform:translateY(-4px);border-color:rgba(93,113,94,.36);box-shadow:0 18px 38px rgba(72,65,48,.085)}
+.aurelis-feature-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.05rem}
+.aurelis-feature-number{font:600 .66rem/1 "DM Sans",sans-serif;letter-spacing:.12em;color:#8b8065}
+.aurelis-feature-symbol{display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(105,123,103,.25);border-radius:50%;color:#657763;font-size:.92rem}
+.aurelis-feature-card h4{font:600 1.55rem/1.05 "Cormorant Garamond",Georgia,serif!important;letter-spacing:-.01em!important;margin:0 0 .45rem!important;color:var(--au-ink)!important}
+.aurelis-feature-card p{max-width:35ch;margin:0;color:var(--au-muted);font-size:.78rem;line-height:1.62}
+.aurelis-feature-tag{display:inline-block;margin-top:.9rem;color:#657763;font:600 .59rem/1.3 "DM Sans",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.aurelis-why-strip{display:grid;grid-template-columns:1fr 1fr;gap:1.2rem;align-items:center;margin:1.65rem 0 0;padding:1.1rem 1.3rem;border-left:2px solid #9e9270;background:rgba(231,231,218,.38)}
+.aurelis-why-strip small{color:var(--au-accent-strong);font:600 .63rem/1.5 "DM Sans",sans-serif;letter-spacing:.16em}
+.aurelis-why-strip h3{font:500 1.8rem/1.02 "Cormorant Garamond",Georgia,serif!important;margin:.25rem 0 0!important;color:var(--au-ink)!important}
+.aurelis-why-strip p{max-width:55ch;margin:0;color:var(--au-muted);font-size:.8rem;line-height:1.7}
+.aurelis-how-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;margin:.8rem 0 0}
+.aurelis-how-step{display:grid;grid-template-columns:32px 1fr;gap:.65rem;padding:.85rem .8rem;border-top:1px solid rgba(91,102,82,.34);background:rgba(250,247,239,.43)}
+.aurelis-how-index{font:500 1.15rem/1 "Cormorant Garamond",Georgia,serif;color:#8f876f}
+.aurelis-how-step strong{display:block;color:var(--au-ink);font-size:.76rem;font-weight:700;margin:.03rem 0 .28rem}
+.aurelis-how-step p{margin:0;color:var(--au-muted);font-size:.7rem;line-height:1.55}
+.aurelis-landing-bottom{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1.2rem;margin:2.1rem 0 0;padding:1.25rem 1.4rem;border:1px solid rgba(84,105,87,.24);background:linear-gradient(105deg,rgba(226,229,215,.52),rgba(250,247,239,.9))}
+.aurelis-landing-bottom h3{font:500 1.8rem/1 "Cormorant Garamond",Georgia,serif!important;margin:0 0 .28rem!important;color:var(--au-ink)!important}
+.aurelis-landing-bottom p{margin:0;color:var(--au-muted);font-size:.78rem;line-height:1.55}
+.aurelis-landing-foot{display:flex;justify-content:space-between;gap:1rem;margin-top:1.25rem;color:var(--au-muted);font:600 .61rem/1.5 "DM Sans",sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.aurelis-workspace-brand{display:flex;align-items:center;gap:.7rem;margin:.15rem 0 .5rem}
+.aurelis-brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--au-line);background:#e7e7dc;color:#526657;font:600 1.25rem/1 "Cormorant Garamond",serif}
+.aurelis-workspace-brand strong{display:block;color:var(--au-ink);font:700 .8rem/1.2 "DM Sans",sans-serif;letter-spacing:.16em}
+.aurelis-workspace-brand small{display:block;margin-top:.2rem;color:var(--au-muted);font:600 .56rem/1.2 "DM Sans",sans-serif;letter-spacing:.13em}
+@keyframes aurelis-soft-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.stButton button[kind="primary"]{background:#52695a!important;border-color:#52695a!important;color:#fffdf7!important;letter-spacing:.04em!important}
+.stButton button[kind="primary"]:hover{background:#405848!important;border-color:#405848!important}
+@media(max-width:900px){.aurelis-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.aurelis-how-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.aurelis-why-strip{grid-template-columns:1fr;gap:.4rem}.aurelis-landing-intro{grid-template-columns:1fr;gap:.7rem}.aurelis-landing-intro h2{font-size:2.65rem!important}.aurelis-landing-meta{gap:.65rem 1rem}.aurelis-feature-grid{grid-template-columns:1fr}.aurelis-feature-card{min-height:140px}.aurelis-section-heading{display:block}.aurelis-section-heading p{margin-top:.45rem}.aurelis-how-grid{grid-template-columns:1fr 1fr;gap:.45rem}.aurelis-landing-bottom{grid-template-columns:1fr}.aurelis-landing-foot{display:block}.aurelis-landing-foot span{display:block;margin-top:.25rem}.aurelis-workspace-brand small{font-size:.5rem}}
+@media(prefers-reduced-motion:reduce){.aurelis-feature-card{animation:none!important;transition:none!important}.aurelis-feature-card:hover{transform:none}}
 
 </style>
 """
@@ -562,21 +615,21 @@ _THREE_HERO = r'''
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap');
 :root{color-scheme:light dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:"Space Grotesk",Inter,"Segoe UI",sans-serif}
-.hero-frame{position:relative;width:100%;height:548px;overflow:hidden;border:1px solid rgba(35,42,47,.13);border-radius:28px;background:linear-gradient(112deg,#f7f8f8 0%,#eef0f1 51%,#e6e9eb 100%);isolation:isolate;box-shadow:0 28px 80px rgba(22,28,33,.09)}
+.hero-frame{position:relative;width:100%;height:466px;overflow:hidden;border:1px solid rgba(83,86,69,.17);border-radius:14px;background:linear-gradient(112deg,#f7f3e9 0%,#eeeadf 52%,#e7e7dc 100%);isolation:isolate;box-shadow:0 20px 52px rgba(66,59,43,.085)}
 .hero-frame:before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 76% 42%,rgba(255,255,255,.95),transparent 34%),linear-gradient(90deg,rgba(255,255,255,.5),transparent 68%);pointer-events:none}
-.hero-grid{position:absolute;inset:0;z-index:0;opacity:.22;background-image:linear-gradient(rgba(60,68,74,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(60,68,74,.1) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,black,transparent 90%)}
+.hero-grid{position:absolute;inset:0;z-index:0;opacity:.14;background-image:linear-gradient(rgba(94,101,80,.12) 1px,transparent 1px),linear-gradient(90deg,rgba(94,101,80,.12) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(90deg,black,transparent 90%)}
 .hero-glow{position:absolute;width:480px;height:480px;right:5%;top:2%;z-index:0;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.92),rgba(190,198,204,.14) 50%,transparent 72%);filter:blur(3px);pointer-events:none}
 #hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:4;outline:none;touch-action:pan-y;pointer-events:none}
 .hero-copy{position:absolute;z-index:2;left:5.5%;top:13%;width:min(58%,690px);pointer-events:none;transform:translate3d(var(--copy-x,0),var(--copy-y,0),0);transition:transform .18s ease-out}
-.hero-kicker{display:flex;align-items:center;gap:12px;margin-bottom:24px;color:#586168;font:700 10px/1.2 "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase}
+.hero-kicker{display:flex;align-items:center;gap:12px;margin-bottom:24px;color:#69735f;font:600 9px/1.2 "IBM Plex Mono",monospace;letter-spacing:.19em;text-transform:uppercase}
 .hero-kicker:before{content:"";width:28px;height:1px;background:#7d878e}
-.hero-title{margin:0;color:#14191d;font-size:clamp(3.25rem,7.4vw,7.35rem);line-height:.82;letter-spacing:-.095em;font-weight:850;text-transform:uppercase;max-width:8ch}
-.hero-title span{color:#879097}.hero-lead{max-width:340px;margin:23px 0 0;color:#5c656c;font-size:14px;line-height:1.7;font-weight:450}
+.hero-title{margin:0;color:#292e28;font:600 clamp(3.5rem,7.4vw,6.8rem)/.82 "Cormorant Garamond",Georgia,serif;letter-spacing:-.055em;text-transform:uppercase;max-width:8ch}
+.hero-title span{color:#7d8a73}.hero-lead{max-width:355px;margin:23px 0 0;color:#686f62;font:400 13px/1.8 "DM Sans",sans-serif}
 .hero-actions{display:flex;align-items:center;gap:15px;margin-top:25px;pointer-events:auto}
-.hero-cta{display:inline-flex;align-items:center;gap:19px;padding:13px 17px;border:1px solid #1e252a;border-radius:4px;background:#1b2227;color:#f4f5f5;font-size:11px;font-weight:700;letter-spacing:.06em;cursor:pointer;transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
-.hero-cta:hover{transform:translateY(-3px);background:#343d43;box-shadow:0 12px 30px rgba(20,26,30,.2)}.hero-cta span{font-size:15px}
+.hero-cta{display:inline-flex;align-items:center;gap:19px;padding:13px 17px;border:1px solid #536a59;border-radius:3px;background:#536a59;color:#fbf8f0;font:600 10px/1.2 "DM Sans",sans-serif;letter-spacing:.08em;cursor:pointer;transition:transform .2s ease,background .2s ease,box-shadow .2s ease}
+.hero-cta:hover{transform:translateY(-2px);background:#405848;box-shadow:0 10px 24px rgba(58,74,58,.16)}.hero-cta span{font-size:15px}
 .hero-hint{color:#707a81;font:600 9px/1.4 "IBM Plex Mono",monospace;letter-spacing:.12em;text-transform:uppercase}
 .hero-wordmark{position:absolute;z-index:1;left:3.2%;bottom:2.5%;color:rgba(41,49,55,.065);font-size:clamp(4.1rem,12.4vw,12rem);font-weight:900;letter-spacing:-.105em;line-height:.8;white-space:nowrap;pointer-events:none;transform:translate3d(var(--word-x,0),var(--word-y,0),0)}
 .hero-index{position:absolute;z-index:5;right:3.2%;top:6%;color:#626d74;font:600 9px/1.4 "IBM Plex Mono",monospace;letter-spacing:.16em;text-align:right;pointer-events:none}
@@ -597,7 +650,7 @@ _THREE_HERO = r'''
 .hero-frame.is-dark .hero-cta{border-color:#e2e7ea;background:#e2e7ea;color:#151b1f}
 .hero-frame.is-dark .hero-cta:hover{background:#fff}
 .hero-fallback:after{content:"";position:absolute;left:45%;top:75%;width:150%;height:16px;border-radius:8px;background:#aab2b8;transform:rotate(-8deg)}
-@media(max-width:760px){.hero-frame{height:570px;border-radius:18px}.hero-copy{left:6%;top:10%;width:82%}.hero-kicker{margin-bottom:18px;font-size:9px}.hero-title{font-size:clamp(3.1rem,14vw,5.8rem);max-width:7ch}.hero-lead{font-size:12px;max-width:270px;margin-top:17px}.hero-actions{margin-top:17px}.hero-index{top:auto;bottom:15%;right:5%;font-size:8px}.hero-foot{display:none}.hero-wordmark{left:4%;bottom:5%;font-size:clamp(4.2rem,17vw,7rem)}#hero-canvas{opacity:.9}}
+@media(max-width:760px){.hero-frame{height:466px;border-radius:18px}.hero-copy{left:6%;top:10%;width:82%}.hero-kicker{margin-bottom:18px;font-size:9px}.hero-title{font-size:clamp(3.1rem,14vw,5.8rem);max-width:7ch}.hero-lead{font-size:12px;max-width:270px;margin-top:17px}.hero-actions{margin-top:17px}.hero-index{top:auto;bottom:15%;right:5%;font-size:8px}.hero-foot{display:none}.hero-wordmark{left:4%;bottom:5%;font-size:clamp(4.2rem,17vw,7rem)}#hero-canvas{opacity:.9}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
@@ -606,7 +659,7 @@ _THREE_HERO = r'''
 <div class="hero-copy" id="hero-copy"><div class="hero-kicker">AURELIS &nbsp; / &nbsp; MEDICAL IMAGE RESEARCH</div>
 <h1 class="hero-title">IMAGE<br>INTELLIGENCE<span>.</span></h1>
 <p class="hero-lead">A precision-built research workspace for exploring medical imaging, visual explanations and reproducible analysis.</p>
-<div class="hero-actions"><button class="hero-cta" id="hero-explore" type="button">EXPLORE WORKSPACE <span>↘</span></button><span class="hero-hint">SCROLL TO DECONSTRUCT</span></div></div>
+<div class="hero-actions"><button class="hero-cta" id="hero-explore" type="button">EXPLORE CAPABILITIES <span>↘</span></button><span class="hero-hint">SCROLL TO DECONSTRUCT</span></div></div>
 <div class="hero-wordmark" id="hero-wordmark">AURELIS</div><div class="hero-index">RESEARCH CONSOLE<strong>01 / 06</strong></div><div class="hero-foot">XRAY SYSTEMS<br>FORM / FUNCTION / LIGHT</div>
 <div class="hero-fallback" id="hero-fallback"></div><canvas id="hero-canvas" aria-label="Interactive three-dimensional radiology equipment study" role="img"></canvas></section>
 <script type="module">
@@ -628,11 +681,11 @@ scene.add(new THREE.HemisphereLight(0xf7f9fb,0x5c646b,1.15));
 const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(-3,5,7);scene.add(key);
 const rim=new THREE.DirectionalLight(0xcbd5dc,2.6);rim.position.set(5,2,-4);scene.add(rim);
 const low=new THREE.DirectionalLight(0xffffff,1.1);low.position.set(0,-4,5);scene.add(low);
-const brushed=new THREE.MeshPhysicalMaterial({color:0xaeb7bd,metalness:.94,roughness:.22,clearcoat:.8,clearcoatRoughness:.16,envMapIntensity:1.7});
-const chrome=new THREE.MeshPhysicalMaterial({color:0xe2e6e8,metalness:1,roughness:.12,clearcoat:1,envMapIntensity:2});
-const graphite=new THREE.MeshPhysicalMaterial({color:0x252d33,metalness:.82,roughness:.28,clearcoat:.5,envMapIntensity:1.4});
-const ceramic=new THREE.MeshPhysicalMaterial({color:0xdce1e4,metalness:.28,roughness:.3,clearcoat:.9,envMapIntensity:1.2});
-const glass=new THREE.MeshPhysicalMaterial({color:0x59656d,metalness:.68,roughness:.16,transmission:.08,transparent:true,opacity:.94,envMapIntensity:1.6});
+const brushed=new THREE.MeshPhysicalMaterial({color:0xb3a98e,metalness:.88,roughness:.22,clearcoat:.8,clearcoatRoughness:.16,envMapIntensity:1.7});
+const chrome=new THREE.MeshPhysicalMaterial({color:0xe7dfcc,metalness:.94,roughness:.12,clearcoat:1,envMapIntensity:2});
+const graphite=new THREE.MeshPhysicalMaterial({color:0x37443b,metalness:.78,roughness:.28,clearcoat:.5,envMapIntensity:1.4});
+const ceramic=new THREE.MeshPhysicalMaterial({color:0xe8e4d8,metalness:.24,roughness:.3,clearcoat:.9,envMapIntensity:1.2});
+const glass=new THREE.MeshPhysicalMaterial({color:0x68776c,metalness:.62,roughness:.16,transmission:.08,transparent:true,opacity:.94,envMapIntensity:1.6});
 const emissive=new THREE.MeshStandardMaterial({color:0xe9f0f3,emissive:0xe9f0f3,emissiveIntensity:1.8,metalness:.4,roughness:.22});
 const equipment=new THREE.Group();equipment.position.set(1.35,0,0);scene.add(equipment);
 const gantry=new THREE.Group();equipment.add(gantry);
@@ -669,7 +722,7 @@ const chestEdge=new THREE.Mesh(new THREE.TorusGeometry(.16,.018,12,48),emissive)
 chest.position.set(.05,-.2,.02);stethoscope.add(chest);stethoscope.position.set(1.7,-.92,.52);stethoscope.scale.setScalar(.72);stethoscope.rotation.z=-.2;
 const points=[];for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,r=2.1+Math.random()*1.2;points.push(Math.cos(a)*r,Math.sin(a)*r*.7,(Math.random()-.5)*1.8);}
 const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
-const particles=new THREE.Points(pg,new THREE.PointsMaterial({color:0x88949b,size:.018,transparent:true,opacity:.5}));particles.position.x=.95;scene.add(particles);
+const particles=new THREE.Points(pg,new THREE.PointsMaterial({color:0x89917a,size:.018,transparent:true,opacity:.5}));particles.position.x=.95;scene.add(particles);
 let tx=0,ty=0,px=0,py=0,explode=0;
 frame.addEventListener("pointermove",e=>{const r=frame.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*2;ty=((e.clientY-r.top)/r.height-.5)*2;frame.style.setProperty("--mx",(e.clientX-r.left)/r.width*100+"%");frame.style.setProperty("--my",(e.clientY-r.top)/r.height*100+"%");});
 frame.addEventListener("pointerleave",()=>{tx=0;ty=0;});
@@ -677,7 +730,7 @@ function readScroll(){try{const parent=window.parent,rect=window.frameElement.ge
 document.getElementById("hero-copy").style.setProperty("--copy-y",(-explode*34)+"px");document.getElementById("hero-wordmark").style.setProperty("--word-y",(explode*24)+"px");}
 try{window.parent.addEventListener("scroll",readScroll,{passive:true});window.parent.addEventListener("resize",readScroll);}catch(e){}
 readScroll();
-document.getElementById("hero-explore").addEventListener("click",()=>{try{const target=window.parent.document.getElementById("aurelis-upload");if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}catch(e){}});
+document.getElementById("hero-explore").addEventListener("click",()=>{try{const target=window.parent.document.getElementById("aurelis-landing-capabilities");if(target)target.scrollIntoView({behavior:window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"});}catch(e){}});
 function resize(){const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.z=w<650?10:8.4;camera.lookAt(w<650?1.1:.85,0,0);}
 resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);resize();fallback.style.display="none";
 const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -696,11 +749,56 @@ window.addEventListener("beforeunload",()=>{cancelAnimationFrame(animationId);re
 
 
 def render_header() -> None:
-    """Render an accessible brand heading, editorial hero, and browser-only 3D study."""
+    """Render a compact heading for the active workspace."""
     st.title("AURELIS")
-    st.subheader("Experimental Chest X-ray Classification")
-    st.components.v1.html(_THREE_HERO, height=566, scrolling=False)
-    st.warning("Research use only — not for diagnosis, treatment, or medical triage.")
+    st.subheader("Medical Imaging Research Workspace")
+    st.caption("Choose a workflow from the navigation, then review its outputs in one place.")
+
+
+def render_landing_overview() -> None:
+    """Render the calm, overview-first product introduction and capability map."""
+    st.title("AURELIS")
+    st.markdown(
+        '<div class="aurelis-overline">AURELIS &nbsp; / &nbsp; MEDICAL IMAGING INTELLIGENCE</div>'
+        '<div class="aurelis-landing-intro">'
+        '<h2>Thoughtful tools.<br><em>Clearer image insight.</em></h2>'
+        '<p>A focused workspace for exploring chest X-ray images, understanding model responses, reviewing calibration and organising research outputs.</p>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+    st.components.v1.html(_THREE_HERO, height=486, scrolling=False)
+    st.markdown(
+        '<div class="aurelis-landing-meta">'
+        '<span><b>01</b> IMAGE ANALYSIS</span>'
+        '<span><b>02</b> MODEL EXPLAINABILITY</span>'
+        '<span><b>03</b> CALIBRATION</span>'
+        '<span><b>04</b> RESEARCH OUTPUTS</span>'
+        '</div>'
+        '<section id="aurelis-landing-capabilities">'
+        '<div class="aurelis-section-heading">'
+        '<div><small>THE WORKSPACE / CAPABILITIES</small><h3>Everything, in its right place.</h3></div>'
+        '<p>Move from image input to model review and structured outputs through a set of connected tools.</p>'
+        '</div>'
+        '<div class="aurelis-feature-grid">'
+        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">01 / IMAGE WORKSPACE</span><span class="aurelis-feature-symbol">⌁</span></div><h4>Image analysis</h4><p>Upload individual chest X-rays or ZIP batches, run the existing model and review every processed item.</p><span class="aurelis-feature-tag">Single image · Batch · ZIP</span></article>'
+        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">02 / MODEL INSIGHT</span><span class="aurelis-feature-symbol">◉</span></div><h4>Explainability</h4><p>Generate occlusion sensitivity maps and image overlays to inspect how selected regions influence model scores.</p><span class="aurelis-feature-tag">Heatmap · Overlay · Detail</span></article>'
+        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">03 / SCORE REVIEW</span><span class="aurelis-feature-symbol">⌗</span></div><h4>Calibration lab</h4><p>Load labelled prediction CSVs, inspect reliability bins and compare threshold-based performance metrics.</p><span class="aurelis-feature-tag">CSV · Reliability · Thresholds</span></article>'
+        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">04 / REPORTING</span><span class="aurelis-feature-symbol">▤</span></div><h4>Research reports</h4><p>Package stored benchmark or session outputs into downloadable PDF, CSV and JSON report formats.</p><span class="aurelis-feature-tag">PDF · CSV · JSON</span></article>'
+        '<article class="aurelis-feature-card"><div class="aurelis-feature-top"><span class="aurelis-feature-number">05 / MODEL EXPLORATION</span><span class="aurelis-feature-symbol">✳</span></div><h4>Research tools</h4><p>Run verified offline ViT ONNX inference and compare compatible foundation representation reports.</p><span class="aurelis-feature-tag">ViT ONNX · Representation</span></article>'
+        '</div></section>'
+        '<section class="aurelis-why-strip"><div><small>WHY AURELIS</small><h3>One workspace.<br>A connected way to work.</h3></div><p>Image exploration, model-response review, calibration and reporting sit within one consistent environment, so each step feels clear and easy to navigate.</p></section>'
+        '<section><div class="aurelis-section-heading"><div><small>THE FLOW / HOW IT WORKS</small><h3>A simple, considered workflow.</h3></div>'
+        '<p>Each tool follows a consistent pattern, from preparing an input to reviewing and exporting results.</p></div>'
+        '<div class="aurelis-how-grid">'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">01</span><div><strong>Choose a workflow</strong><p>Open image analysis, explainability, calibration, reports or research tools.</p></div></div>'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">02</span><div><strong>Add your input</strong><p>Select images, a ZIP archive, labelled CSV or model artifacts as required.</p></div></div>'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">03</span><div><strong>Review the output</strong><p>Inspect predictions, model responses, metrics or representation comparisons.</p></div></div>'
+        '<div class="aurelis-how-step"><span class="aurelis-how-index">04</span><div><strong>Export your work</strong><p>Download the available report files and structured results.</p></div></div>'
+        '</div>'
+        '<div class="aurelis-landing-bottom"><div><h3>Step into the AURELIS workspace.</h3><p>All analysis tools are grouped inside one dedicated workspace, ready when you are.</p></div><span class="aurelis-feature-tag">AURELIS / RESEARCH CONSOLE</span></div>'
+        '<div class="aurelis-landing-foot"><span>MEDICAL IMAGING RESEARCH</span><span>IMAGE / INSIGHT / METHOD</span></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def _next_theme(current_theme: str) -> str:
