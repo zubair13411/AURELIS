@@ -67,3 +67,15 @@ def test_literature_search_supports_fixed_foundation_topic_query():
     query = literature_context._query_for_class("FOUNDATION")
     assert "self-supervised learning" in query
     assert "medical imaging" in query
+
+
+
+def test_closed_literature_expander_does_not_search_until_button_clicked():
+    import inspect
+
+    source = inspect.getsource(literature_context.render_live_literature_context)
+    assert "Load recent PubMed research" in source
+    search_call = source.index("search_recent_literature(normalized)")
+    button_gate = source.index('if st.button(')
+    assert search_call > button_gate
+    assert "@st.cache_data(ttl=21600" in inspect.getsource(literature_context)

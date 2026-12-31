@@ -934,8 +934,6 @@ _INTERACTION_SCRIPT = r"""
     doc.body.dataset.aurelisMagnetic = "1";
   }
   installAurelisInteractions();
-  var tries = 0;
-  var timer = setInterval(function(){installAurelisInteractions();tries+=1;if(tries>12)clearInterval(timer);},650);
 })();
 </script></body></html>
 """
@@ -994,19 +992,17 @@ _THREE_HERO = r'''
 <div class="hero-fallback" id="hero-fallback"></div><canvas id="hero-canvas" aria-label="Interactive three-dimensional radiology equipment study" role="img"></canvas></section>
 <script type="module">
 import * as THREE from "three";
-import {RGBELoader} from "three/addons/loaders/RGBELoader.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 const frame=document.getElementById("aurelis-hero"),canvas=document.getElementById("hero-canvas"),fallback=document.getElementById("hero-fallback");
 try{const app=window.parent.document.querySelector(".stApp");const bg=app?window.parent.getComputedStyle(app).getPropertyValue("--au-bg").trim():"";if(bg==="#111315")frame.classList.add("is-dark");}catch(e){}
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));let renderer,scene,camera,animationId,resizeObserver;
 try{
-renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.7));renderer.setSize(frame.clientWidth,frame.clientHeight,false);
+renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:"low-power"});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));renderer.setSize(frame.clientWidth,frame.clientHeight,false);
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
 scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(34,frame.clientWidth/frame.clientHeight,.1,100);camera.position.set(0,.35,8.4);camera.lookAt(.85,0,0);
 const pmrem=new THREE.PMREMGenerator(renderer);const room=new RoomEnvironment();scene.environment=pmrem.fromScene(room).texture;room.dispose();
-new RGBELoader().load("https://threejs.org/examples/textures/equirectangular/royal_esplanade_1k.hdr",texture=>{texture.mapping=THREE.EquirectangularReflectionMapping;scene.environment=pmrem.fromEquirectangular(texture).texture;texture.dispose();},undefined,()=>{});
 scene.add(new THREE.HemisphereLight(0xf7f9fb,0x5c646b,1.15));
 const key=new THREE.DirectionalLight(0xffffff,3.2);key.position.set(-3,5,7);scene.add(key);
 const rim=new THREE.DirectionalLight(0xcbd5dc,2.6);rim.position.set(5,2,-4);scene.add(rim);
@@ -1050,7 +1046,7 @@ const chest=new THREE.Group(),disc=new THREE.Mesh(new THREE.CylinderGeometry(.18
 const center=new THREE.Mesh(new THREE.CylinderGeometry(.115,.115,.095,48),graphite);center.rotation.x=Math.PI/2;center.position.z=.04;chest.add(center);
 const chestEdge=new THREE.Mesh(new THREE.TorusGeometry(.16,.018,12,48),emissive);chestEdge.position.z=.055;chest.add(chestEdge);
 chest.position.set(.05,-.2,.02);stethoscope.add(chest);stethoscope.position.set(1.7,-.92,.52);stethoscope.scale.setScalar(.72);stethoscope.rotation.z=-.2;
-const points=[];for(let i=0;i<110;i++){const a=Math.random()*Math.PI*2,r=2.1+Math.random()*1.2;points.push(Math.cos(a)*r,Math.sin(a)*r*.7,(Math.random()-.5)*1.8);}
+const points=[];for(let i=0;i<52;i++){const a=Math.random()*Math.PI*2,r=2.1+Math.random()*1.2;points.push(Math.cos(a)*r,Math.sin(a)*r*.7,(Math.random()-.5)*1.8);}
 const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.Float32BufferAttribute(points,3));
 const particles=new THREE.Points(pg,new THREE.PointsMaterial({color:0x89917a,size:.018,transparent:true,opacity:.5}));particles.position.x=.95;scene.add(particles);
 let tx=0,ty=0,px=0,py=0,explode=0;
@@ -1064,14 +1060,15 @@ document.getElementById("hero-explore").addEventListener("click",()=>{try{const 
 function resize(){const w=Math.max(1,frame.clientWidth),h=Math.max(1,frame.clientHeight);renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();camera.position.z=w<650?10:8.4;camera.lookAt(w<650?1.1:.85,0,0);}
 resizeObserver=new ResizeObserver(resize);resizeObserver.observe(frame);resize();fallback.style.display="none";
 const reduceMotion=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-function animate(){if(!reduceMotion)animationId=requestAnimationFrame(animate);px+=(tx-px)*(reduceMotion?1:.045);py+=(ty-py)*(reduceMotion?1:.045);const spin=reduceMotion?0:performance.now()*.00013;
+let lastFrameTime=0;
+function animate(now){if(!reduceMotion)animationId=requestAnimationFrame(animate);if(!reduceMotion&&now-lastFrameTime<1000/30)return;lastFrameTime=now;px+=(tx-px)*(reduceMotion?1:.045);py+=(ty-py)*(reduceMotion?1:.045);const spin=reduceMotion?0:performance.now()*.00013;
 equipment.rotation.y=px*.15+Math.sin(spin)*.045;equipment.rotation.x=-py*.09+Math.sin(spin*.7)*.018;
 gantry.rotation.y=px*.11+explode*.26;gantry.position.y=.12+explode*.54;
 table.position.z=explode*.58;table.position.y=explode*.18;
 cassette.position.x=.95+explode*.7;cassette.position.y=1.42+explode*.35;cassette.rotation.z=-.24-explode*.16;
 stethoscope.position.x=1.7+explode*.72;stethoscope.position.y=-.92-explode*.46;stethoscope.rotation.z=-.2+explode*.18;
 particles.rotation.z=spin*.16+px*.025;camera.position.x=.85+px*.22;camera.position.y=.35-py*.15+explode*.08;camera.lookAt(.85,0,0);renderer.render(scene,camera);}
-animate();
+animate(performance.now());
 window.addEventListener("beforeunload",()=>{cancelAnimationFrame(animationId);resizeObserver.disconnect();renderer.dispose();pmrem.dispose();});
 }catch(error){canvas.style.display="none";fallback.style.display="block";}
 </script></body></html>
@@ -1202,6 +1199,11 @@ def render_breadcrumb() -> None:
     )
 
 
+def _select_workspace_page(page_key: str) -> None:
+    """Update the route before Streamlit's single click-triggered rerun."""
+    st.session_state["aurelis_page"] = page_key
+
+
 def render_top_navigation() -> None:
     """Render one Home button and six independent feature-page buttons."""
     pages = [
@@ -1221,14 +1223,14 @@ def render_top_navigation() -> None:
     columns = st.columns([0.72, 1.06, 0.94, 0.92, 0.68, 0.88, 1.13], gap="small")
     for column, (label, page_key) in zip(columns, pages):
         with column:
-            if st.button(
+            st.button(
                 label,
                 key=f"aurelis_nav_{page_key}",
                 type="primary" if active_page == page_key else "secondary",
                 use_container_width=True,
-            ):
-                st.session_state["aurelis_page"] = page_key
-                st.rerun()
+                on_click=_select_workspace_page,
+                args=(page_key,),
+            )
 
 
 def render_overview_cards() -> None:

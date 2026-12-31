@@ -142,3 +142,44 @@ def test_workspace_has_one_header_theme_switch_and_no_sidebar_toggle():
     assert "Switch to light mode" not in ui_source
     assert 'label = "☼  LIGHT MODE" if current_theme == "dark" else "◐  DARK MODE"' in ui_source
     assert '[data-testid="stSidebarCollapsedControl"] { display: none !important; }' in ui_source
+
+
+
+def test_workspace_navigation_uses_one_callback_rerun():
+    import inspect
+    from pathlib import Path
+    from ui_enhancements import render_top_navigation
+
+    source = inspect.getsource(render_top_navigation)
+    app_source = Path("app.py").read_text(encoding="utf-8")
+
+    assert "on_click=_select_workspace_page" in source
+    assert "st.rerun()" not in source
+    assert "on_click=_open_demo" in app_source
+    assert "on_click=_clear_batch_results" in app_source
+    assert "st.rerun()" not in app_source
+    assert "from demo_workspace import render_demo_workspace" in app_source
+
+
+
+def test_heavy_feature_modules_are_lazy_loaded_after_navigation():
+    from pathlib import Path
+
+    source = Path("app.py").read_text(encoding="utf-8").split("st.set_page_config(", 1)[0]
+    assert "import pandas as pd" not in source
+    assert "from PIL import" not in source
+    assert "from demo_workspace import render_demo_workspace" not in source
+    assert "from batch_inference import" not in source
+    assert "from reports import" not in source
+
+
+
+def test_navigation_and_home_hero_avoid_duplicate_work():
+    from ui_enhancements import _INTERACTION_SCRIPT, _THREE_HERO
+
+    assert "setInterval" not in _INTERACTION_SCRIPT
+    assert "royal_esplanade_1k.hdr" not in _THREE_HERO
+    assert "antialias:false" in _THREE_HERO
+    assert "Math.min(window.devicePixelRatio||1,1.25)" in _THREE_HERO
+    assert "1000/30" in _THREE_HERO
+    assert "animate(performance.now())" in _THREE_HERO

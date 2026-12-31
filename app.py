@@ -1,31 +1,12 @@
 import base64
 import csv
-import hashlib
 import io
 import json
 import tempfile
 from pathlib import Path
 
-import pandas as pd
 import streamlit as st
-from PIL import Image, UnidentifiedImageError
 
-from batch_inference import results_to_csv, run_batch_inference
-from calibration import calculate_calibration, parse_probability_csv, threshold_results_to_csv, threshold_sweep
-from explainability import compute_occlusion_explanation
-from inference import load_session
-from reports import build_research_report, create_report_bundle
-from result_explanations import (
-    explain_batch_results,
-    explain_calibration,
-    explain_foundation_comparison,
-    explain_occlusion,
-    explain_probabilities,
-    explain_report_contents,
-)
-from literature_context import render_live_literature_context
-from upload_state import safe_upload_suffix, uploaded_files_signature
-from demo_workspace import render_demo_workspace
 from ui_enhancements import (
     render_breadcrumb,
     render_header,
@@ -49,7 +30,19 @@ st.set_page_config(
 @st.cache_resource(show_spinner=False)
 def get_model_session():
     """Load one shared ONNX inference session per running Streamlit process."""
+    from inference import load_session
+
     return load_session()
+
+
+def _open_demo() -> None:
+    st.session_state["aurelis_mode"] = "demo"
+    st.session_state["aurelis_demo_page"] = "overview"
+
+
+def _clear_batch_results() -> None:
+    st.session_state.pop("aurelis_batch_results", None)
+    st.session_state.pop("aurelis_batch_signature", None)
 
 
 
@@ -67,6 +60,8 @@ render_ui_foundation()
 
 # Demo is isolated and read-only: normal upload widgets are not rendered in this mode.
 if st.session_state.get("aurelis_mode") == "demo":
+    from demo_workspace import render_demo_workspace
+
     render_demo_workspace(get_model_session)
     st.stop()
 
@@ -112,10 +107,12 @@ with brand_column:
     )
 with action_column:
     render_theme_toggle()
-    if st.button("DEMO", key="aurelis_demo_open", use_container_width=True):
-        st.session_state["aurelis_mode"] = "demo"
-        st.session_state["aurelis_demo_page"] = "overview"
-        st.rerun()
+    st.button(
+        "DEMO",
+        key="aurelis_demo_open",
+        use_container_width=True,
+        on_click=_open_demo,
+    )
 render_top_navigation()
 
 if active_page == "home":
@@ -144,6 +141,10 @@ else:
     calibration_sweep = st.session_state.get("aurelis_calibration_sweep")
 
     if active_page == "research":
+        import pandas as pd
+        from result_explanations import explain_foundation_comparison
+        from literature_context import render_live_literature_context
+
         render_section_anchor("aurelis-research")
         st.subheader("Foundation model research")
         st.caption("MAE/DINO experiment tracks and foundation-representation research.")
@@ -246,6 +247,11 @@ else:
                     st.write(paragraph)
                 render_live_literature_context("FOUNDATION")
     elif active_page == "vit":
+        import pandas as pd
+        from result_explanations import explain_probabilities
+        from literature_context import render_live_literature_context
+        from upload_state import safe_upload_suffix
+
         render_section_anchor("aurelis-vit")
         st.subheader("Offline ViT ONNX Research Inference")
         st.caption("Run a verified, research-only Vision Transformer ONNX model using its matching export metadata.")
@@ -347,6 +353,12 @@ else:
         
         st.divider()
     elif active_page == "upload":
+        import pandas as pd
+        from batch_inference import results_to_csv, run_batch_inference
+        from result_explanations import explain_batch_results, explain_probabilities
+        from literature_context import render_live_literature_context
+        from upload_state import uploaded_files_signature
+
         render_section_anchor("aurelis-upload")
         st.subheader("Image analysis workspace")
         st.caption("Prepare an image batch, review the experimental output, and export your research records.")
@@ -437,13 +449,20 @@ else:
                     render_live_literature_context(class_name)
                 st.download_button("Download batch results (CSV)", data=results_to_csv(results),
                     file_name="aurelis_batch_results.csv", mime="text/csv")
-            if st.button("Clear batch results"):
-                st.session_state.pop("aurelis_batch_results", None)
-                st.session_state.pop("aurelis_batch_signature", None)
-                st.rerun()
+            st.button(
+                "Clear batch results",
+                key="aurelis_clear_batch_results",
+                on_click=_clear_batch_results,
+            )
         
         st.divider()
     elif active_page == "explainability":
+        from PIL import Image, UnidentifiedImageError
+        from explainability import compute_occlusion_explanation
+        from result_explanations import explain_occlusion
+        from literature_context import render_live_literature_context
+        from upload_state import uploaded_files_signature
+
         render_section_anchor("aurelis-explainability")
         st.subheader("Experimental Explainable AI")
         st.caption(
@@ -516,6 +535,16 @@ else:
         
         st.divider()
     elif active_page == "calibration":
+        import pandas as pd
+        from calibration import (
+            calculate_calibration,
+            parse_probability_csv,
+            threshold_results_to_csv,
+            threshold_sweep,
+        )
+        from result_explanations import explain_calibration
+        from literature_context import render_live_literature_context
+
         render_section_anchor("aurelis-calibration")
         st.subheader("Experimental Model Calibration & Threshold Explorer")
         st.caption("Upload labelled predictions containing the true label and the model's P(PNEUMONIA) score. This tool calculates research calibration and threshold metrics from those supplied rows only.")
@@ -611,6 +640,14 @@ else:
         
         st.divider()
     elif active_page == "reports":
+        from reports import build_research_report, create_report_bundle
+        from result_explanations import (
+            explain_batch_results,
+            explain_calibration,
+            explain_occlusion,
+            explain_report_contents,
+        )
+
         render_section_anchor("aurelis-reports")
         st.subheader("Automated Research Report Generator")
         st.caption(

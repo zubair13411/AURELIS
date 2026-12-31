@@ -43,3 +43,13 @@ def test_demo_uses_explanatory_copy_instead_of_repeated_disclaimer_blocks():
     assert '"probabilities"' in source
     assert "not clinically validated" not in source
     assert "must not be used for diagnosis" not in source
+
+
+
+def test_demo_navigation_uses_single_callback_rerun():
+    from pathlib import Path
+
+    source = Path("demo_workspace.py").read_text(encoding="utf-8")
+    assert "on_click=_exit_demo" in source
+    assert "on_click=_select_demo_page" in source
+    assert "st.rerun()" not in source

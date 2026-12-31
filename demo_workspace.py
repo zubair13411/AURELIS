@@ -584,6 +584,15 @@ def _render_foundation_page() -> None:
     )
 
 
+def _exit_demo() -> None:
+    st.session_state["aurelis_mode"] = "workspace"
+    st.session_state["aurelis_page"] = "home"
+
+
+def _select_demo_page(page_key: str) -> None:
+    st.session_state["aurelis_demo_page"] = page_key
+
+
 def render_demo_workspace(get_model_session) -> None:
     """Render the isolated six-feature, read-only public demo."""
     st.markdown(
@@ -632,22 +641,24 @@ def render_demo_workspace(get_model_session) -> None:
             unsafe_allow_html=True,
         )
     with exit_column:
-        if st.button("Exit demo", key="aurelis_demo_exit", use_container_width=True):
-            st.session_state["aurelis_mode"] = "workspace"
-            st.session_state["aurelis_page"] = "home"
-            st.rerun()
+        st.button(
+            "Exit demo",
+            key="aurelis_demo_exit",
+            use_container_width=True,
+            on_click=_exit_demo,
+        )
 
     nav_columns = st.columns([1, 1.15, 1.08, .95, .8, 1.05, .9], gap="small")
     for column, (page_key, label) in zip(nav_columns, DEMO_PAGES):
         with column:
-            if st.button(
+            st.button(
                 label,
                 key=f"aurelis_demo_nav_{page_key}",
                 type="primary" if st.session_state["aurelis_demo_page"] == page_key else "secondary",
                 use_container_width=True,
-            ):
-                st.session_state["aurelis_demo_page"] = page_key
-                st.rerun()
+                on_click=_select_demo_page,
+                args=(page_key,),
+            )
 
     st.caption(_RESEARCH_PREVIEW_COPY)
     current = st.session_state["aurelis_demo_page"]

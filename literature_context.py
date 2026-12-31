@@ -130,7 +130,7 @@ def _parse_articles(xml_bytes: bytes) -> list[dict]:
     return articles
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=21600, show_spinner=False)
 def search_recent_literature(class_name: str, max_results: int = 3) -> dict:
     """Search recent PubMed records at runtime, cached for six hours per class."""
     query = _query_for_class(class_name)
@@ -172,19 +172,39 @@ def search_recent_literature(class_name: str, max_results: int = 3) -> dict:
 
 
 def render_live_literature_context(class_name: str) -> None:
-    """Render retrieved PubMed records as linked, clearly contextual reading."""
-    with st.expander(f"Live research context · {class_name}", expanded=False):
+    """Render cached PubMed records; fetch only after an explicit user request."""
+    normalized = str(class_name).strip().upper()
+    state_key = f"aurelis_literature_context_{normalized}"
+    with st.expander(f"Live research context · {normalized}", expanded=False):
         st.caption(
             "Recent PubMed records retrieved for the matching research topic. "
             "The search sends only a fixed topic query; your image, filename and model scores stay on AURELIS."
         )
-        try:
-            with st.spinner("Searching recent PubMed literature..."):
-                result = search_recent_literature(class_name)
-        except Exception as error:
-            st.caption(f"Live literature search is temporarily unavailable ({type(error).__name__}).")
+        if state_key not in st.session_state:
+            st.caption("Live literature is optional and will not slow down image analysis or page navigation.")
+            if st.button(
+                "Load recent PubMed research",
+                key=f"aurelis_literature_load_{normalized}",
+            ):
+                try:
+                    with st.spinner("Searching recent PubMed literature..."):
+                        st.session_state[state_key] = {
+                            "result": search_recent_literature(normalized),
+                            "error": None,
+                        }
+                except Exception as error:
+                    st.session_state[state_key] = {
+                        "result": None,
+                        "error": type(error).__name__,
+                    }
+        saved = st.session_state.get(state_key)
+        if saved is None:
             return
-        if not result["articles"]:
+        if saved.get("error"):
+            st.caption(f"Live literature search is temporarily unavailable ({saved['error']}).")
+            return
+        result = saved.get("result") or {}
+        if not result.get("articles"):
             st.caption("No matching recent PubMed records were returned for this topic.")
             return
         st.caption(
