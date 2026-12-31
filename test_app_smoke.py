@@ -78,3 +78,14 @@ def test_aurelis_has_home_and_six_isolated_feature_pages():
     assert app.session_state["aurelis_page"] == "home"
     assert len(app.get("file_uploader")) == 0
     assert "Open Image analysis  →" in {button.label for button in app.button}
+
+
+def test_aurelis_brand_mark_rotates_only_during_upward_scroll():
+    from ui_enhancements import _BASE_CSS, _INTERACTION_SCRIPT
+
+    assert ".aurelis-brand-mark.is-scrolling-up" in _BASE_CSS
+    assert "@keyframes aurelis-brand-rotation" in _BASE_CSS
+    assert "prefers-reduced-motion" in _BASE_CSS
+    assert "var movingUp = delta < 0;" in _INTERACTION_SCRIPT
+    assert "setBrandSpin(movingUp);" in _INTERACTION_SCRIPT
+    assert "420" in _INTERACTION_SCRIPT

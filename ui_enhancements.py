@@ -326,7 +326,13 @@ img[role="button"]:focus-visible,#aurelis-command-panel button:focus-visible,#au
 .aurelis-landing-bottom p{margin:0;color:var(--au-muted);font-size:.78rem;line-height:1.55}
 .aurelis-landing-foot{display:flex;justify-content:space-between;gap:1rem;margin-top:1.25rem;color:var(--au-muted);font:600 .61rem/1.5 "DM Sans",sans-serif;letter-spacing:.13em;text-transform:uppercase}
 .aurelis-workspace-brand{display:flex;align-items:center;gap:.7rem;margin:.15rem 0 .5rem}
-.aurelis-brand-mark{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--au-line);background:#e7e7dc;color:#526657;font:600 1.25rem/1 "Cormorant Garamond",serif}
+.aurelis-brand-mark{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:34px;height:34px;border:1px solid var(--au-line);background:#e7e7dc;color:#526657;font:600 1.25rem/1 "Cormorant Garamond",serif;transform-origin:center;backface-visibility:hidden;will-change:transform;transition:filter .2s ease,box-shadow .2s ease}
+.aurelis-brand-mark::after{content:"";position:absolute;inset:-5px;border:1px solid rgba(172,143,91,.55);border-left-color:transparent;border-bottom-color:transparent;border-radius:50%;opacity:0;pointer-events:none;transform:rotate(-25deg)}
+.aurelis-brand-mark.is-scrolling-up{animation:aurelis-brand-rotation 1.05s linear infinite;filter:drop-shadow(0 2px 7px rgba(172,143,91,.24))}
+.aurelis-brand-mark.is-scrolling-up::after{opacity:1;animation:aurelis-brand-orbit 1.25s linear infinite}
+.aurelis-brand-mark:hover{box-shadow:0 0 0 3px rgba(172,143,91,.12),0 5px 14px rgba(47,61,49,.12)}
+@keyframes aurelis-brand-rotation{to{transform:rotate(360deg)}}
+@keyframes aurelis-brand-orbit{to{transform:rotate(335deg)}}
 .aurelis-workspace-brand strong{display:block;color:var(--au-ink);font:700 .8rem/1.2 "DM Sans",sans-serif;letter-spacing:.16em}
 .aurelis-workspace-brand small{display:block;margin-top:.2rem;color:var(--au-muted);font:600 .56rem/1.2 "DM Sans",sans-serif;letter-spacing:.13em}
 @keyframes aurelis-soft-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
@@ -798,6 +804,15 @@ _INTERACTION_SCRIPT = r"""
 
     var progress = doc.getElementById("aurelis-scroll-progress");
     var topButton = doc.getElementById("aurelis-backtop");
+    var lastScrollTop = doc.defaultView.scrollY || doc.documentElement.scrollTop || 0;
+    var scrollStopTimer = null;
+    var reducedMotion = doc.defaultView.matchMedia &&
+      doc.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function setBrandSpin(active) {
+      doc.querySelectorAll(".aurelis-brand-mark").forEach(function(mark) {
+        mark.classList.toggle("is-scrolling-up", Boolean(active) && !reducedMotion);
+      });
+    }
     function updateScroll() {
       var root = doc.documentElement;
       var max = root.scrollHeight - root.clientHeight;
@@ -805,6 +820,23 @@ _INTERACTION_SCRIPT = r"""
       var current = max > 0 ? (scrollTop / max) * 100 : 0;
       progress.style.width = current + "%";
       topButton.classList.toggle("is-visible", scrollTop > 480);
+
+      var delta = scrollTop - lastScrollTop;
+      if (Math.abs(delta) > 0.75) {
+        var movingUp = delta < 0;
+        if (scrollStopTimer !== null) {
+          doc.defaultView.clearTimeout(scrollStopTimer);
+          scrollStopTimer = null;
+        }
+        setBrandSpin(movingUp);
+        if (movingUp && !reducedMotion) {
+          scrollStopTimer = doc.defaultView.setTimeout(function() {
+            setBrandSpin(false);
+            scrollStopTimer = null;
+          }, 420);
+        }
+        lastScrollTop = scrollTop;
+      }
     }
     if (!doc.body.dataset.aurelisScroll) {
       doc.addEventListener("scroll",updateScroll,{passive:true});
