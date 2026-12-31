@@ -106,7 +106,14 @@ def test_invalid_confidence_is_rejected():
 
 def test_csv_export_includes_success_and_error_rows():
     rows = [
-        {"source_file": "a.png", "image_file": "a.png", "status": "SUCCESS", "prediction": "NORMAL", "confidence": 0.81},
+        {
+            "source_file": "a.png",
+            "image_file": "a.png",
+            "status": "SUCCESS",
+            "prediction": "NORMAL",
+            "confidence": 0.81,
+            "probabilities": {"NORMAL": 0.81, "PNEUMONIA": 0.19},
+        },
         {"source_file": "b.png", "image_file": "b.png", "status": "ERROR", "error": "corrupt image"},
     ]
     content = results_to_csv(rows).decode("utf-8-sig")
