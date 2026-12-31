@@ -33,6 +33,7 @@ def _theme_css(theme: str) -> str:
     if theme == "dark":
         return """
         <style>
+        :root { color-scheme: dark; }
         .stApp {
           --au-bg: #111315;
           --au-surface: #191d20;
@@ -69,6 +70,7 @@ def _theme_css(theme: str) -> str:
         """
     return """
     <style>
+    :root { color-scheme: light; }
     .stApp {
       --au-bg: #f3efe6;
       --au-surface: rgba(251,248,240,.88);
@@ -94,7 +96,7 @@ def _theme_css(theme: str) -> str:
 _BASE_CSS = """
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
-:root { color-scheme: dark; }
+:root { color-scheme: light dark; }
 html { scroll-behavior: smooth; scroll-padding-top: 110px; }
 .stApp, .stApp * { font-family: 'DM Sans', Inter, 'Segoe UI', sans-serif; }
 .main .block-container { max-width: 1440px; padding-top: 1.35rem; padding-bottom: 6rem; animation: aurelis-page-enter .55s ease both; }
