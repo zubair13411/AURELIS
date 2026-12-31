@@ -13,12 +13,30 @@ def test_unknown_theme_recovers_to_dark():
     assert _next_theme("unexpected") == "dark"
 
 
-def test_landing_overview_includes_features_and_how_it_works():
+def test_landing_overview_has_independent_feature_launchers():
     from pathlib import Path
 
     source = Path("ui_enhancements.py").read_text(encoding="utf-8")
     assert "def render_landing_overview()" in source
-    assert "aurelis-feature-grid" in source
+    assert "aurelis-launch-card" in source
+    assert "aurelis_home_open_" in source
     assert "WHY AURELIS" in source
     assert "HOW IT WORKS" in source
     assert "Cormorant Garamond" in source
+
+
+def test_top_navigation_routes_to_six_independent_pages():
+    from pathlib import Path
+
+    source = Path("ui_enhancements.py").read_text(encoding="utf-8")
+    for key in (
+        '"home"',
+        '"upload"',
+        '"explainability"',
+        '"calibration"',
+        '"reports"',
+        '"research"',
+    ):
+        assert key in source
+    assert 'st.session_state["aurelis_page"] = page_key' in source
+    assert "aurelis_nav_" in source
