@@ -516,7 +516,7 @@ _THREE_HERO = r'''
 .hero-frame:before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 76% 42%,rgba(255,255,255,.95),transparent 34%),linear-gradient(90deg,rgba(255,255,255,.5),transparent 68%);pointer-events:none}
 .hero-grid{position:absolute;inset:0;z-index:0;opacity:.22;background-image:linear-gradient(rgba(60,68,74,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(60,68,74,.1) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,black,transparent 90%)}
 .hero-glow{position:absolute;width:480px;height:480px;right:5%;top:2%;z-index:0;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.92),rgba(190,198,204,.14) 50%,transparent 72%);filter:blur(3px);pointer-events:none}
-#hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:4;outline:none;touch-action:pan-y}
+#hero-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:4;outline:none;touch-action:pan-y;pointer-events:none}
 .hero-copy{position:absolute;z-index:2;left:5.5%;top:13%;width:min(58%,690px);pointer-events:none;transform:translate3d(var(--copy-x,0),var(--copy-y,0),0);transition:transform .18s ease-out}
 .hero-kicker{display:flex;align-items:center;gap:12px;margin-bottom:24px;color:#586168;font:700 10px/1.2 "IBM Plex Mono",monospace;letter-spacing:.2em;text-transform:uppercase}
 .hero-kicker:before{content:"";width:28px;height:1px;background:#7d878e}
