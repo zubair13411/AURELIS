@@ -153,6 +153,7 @@ def predict_vit_onnx_image(
         "class_probabilities": scores,
         "model": provenance["architecture"],
         "foundation_method": provenance["foundation_method"],
+        "image_size": int(provenance["image_size"]),
         "onnx_sha256": provenance["onnx_sha256"],
         "research_only": True,
         "clinical_validation": False,

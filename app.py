@@ -15,6 +15,15 @@ from calibration import calculate_calibration, parse_probability_csv, threshold_
 from explainability import compute_occlusion_explanation
 from inference import load_session
 from reports import build_research_report, create_report_bundle
+from result_explanations import (
+    explain_batch_results,
+    explain_calibration,
+    explain_foundation_comparison,
+    explain_occlusion,
+    explain_probabilities,
+    explain_report_contents,
+)
+from literature_context import render_live_literature_context
 from upload_state import safe_upload_suffix, uploaded_files_signature
 from demo_workspace import render_demo_workspace
 from ui_enhancements import (
@@ -231,6 +240,10 @@ else:
                     "The table ranks the uploaded encoder reports by internal validation balanced accuracy "
                     "and displays their validation scores and embedding diagnostics."
                 )
+                st.subheader("Why the reports received these ranks")
+                for paragraph in explain_foundation_comparison(comparison)["paragraphs"]:
+                    st.write(paragraph)
+                render_live_literature_context("FOUNDATION")
     elif active_page == "vit":
         render_section_anchor("aurelis-vit")
         st.subheader("Offline ViT ONNX Research Inference")
@@ -308,7 +321,7 @@ else:
                 st.markdown("**Model output · AURELIS research prototype**")
                 result_columns = st.columns(2)
                 result_columns[0].metric("Model output class", vit_result["predicted_class"])
-                result_columns[1].metric("Model score", f"{vit_result['confidence']:.2%}")
+                result_columns[1].metric("Top class score", f"{vit_result['confidence']:.2%}")
                 st.dataframe(
                     pd.DataFrame(
                         [
@@ -319,8 +332,17 @@ else:
                     use_container_width=True,
                     hide_index=True,
                 )
-                st.caption(vit_result["summary"])
+                st.subheader("Detailed model-result explanation")
+                vit_explanation = explain_probabilities(
+                    vit_result["class_probabilities"],
+                    reported_label=vit_result["predicted_class"],
+                    model_name=vit_result.get("model", "uploaded Vision Transformer ONNX"),
+                    image_size=int(vit_result.get("image_size", 224)),
+                )
+                for paragraph in vit_explanation["paragraphs"]:
+                    st.write(paragraph)
                 st.caption("Verified ONNX SHA-256: " + vit_result["onnx_sha256"])
+                render_live_literature_context(vit_explanation["top_class"])
         
         st.divider()
     elif active_page == "upload":
@@ -377,15 +399,41 @@ else:
                 col2.metric("Successful", successful)
                 col3.metric("Failed", failed)
                 st.caption("Batch processing summary from the current session.")
+                batch_explanation = explain_batch_results(results)
+                st.subheader("What happened in this batch")
+                for paragraph in batch_explanation["paragraphs"]:
+                    st.write(paragraph)
             with detail_tab:
                 st.dataframe([
                     {
                         "Source": item["source_file"], "Image": item["image_file"], "Status": item["status"],
                         "Experimental output": item["prediction"],
-                        "Model score": f"{item['confidence'] * 100:.2f}%" if item["confidence"] is not None else "",
+                        "Top class score": f"{item['confidence'] * 100:.2f}%" if item["confidence"] is not None else "",
+                        "NORMAL score": item.get("probabilities", {}).get("NORMAL", ""),
+                        "PNEUMONIA score": item.get("probabilities", {}).get("PNEUMONIA", ""),
                         "Error": item["error"],
                     } for item in results
                 ], use_container_width=True, hide_index=True)
+                for item in results:
+                    if item.get("status") != "SUCCESS":
+                        continue
+                    with st.expander(f"Detailed interpretation · {item['image_file']}"):
+                        probabilities = item.get("probabilities") or {}
+                        if probabilities:
+                            item_explanation = explain_probabilities(
+                                probabilities, reported_label=item.get("prediction")
+                            )
+                            for paragraph in item_explanation["paragraphs"]:
+                                st.write(paragraph)
+                        else:
+                            st.write(item.get("message") or "No class-wise probability vector was returned for this row.")
+                classes_to_search = sorted({
+                    explain_probabilities(item["probabilities"], reported_label=item.get("prediction"))["top_class"]
+                    for item in results
+                    if item.get("status") == "SUCCESS" and item.get("probabilities")
+                })
+                for class_name in classes_to_search:
+                    render_live_literature_context(class_name)
                 st.download_button("Download batch results (CSV)", data=results_to_csv(results),
                     file_name="aurelis_batch_results.csv", mime="text/csv")
             if st.button("Clear batch results"):
@@ -450,7 +498,7 @@ else:
                 st.markdown("**Experimental model output**")
                 metric1, metric2, metric3 = st.columns(3)
                 metric1.metric("Predicted class", explanation["prediction"])
-                metric2.metric("Model score", f"{explanation['confidence'] * 100:.2f}%")
+                metric2.metric("Top class score", f"{explanation['confidence'] * 100:.2f}%")
                 metric3.metric("Patches evaluated", explanation["patches_evaluated"])
             with image_tab:
                 source_image = st.session_state.get("aurelis_occlusion_source")
@@ -460,7 +508,10 @@ else:
                 st.image(explanation["overlay_image"], caption="Occlusion sensitivity overlay on the resized input image.", use_container_width=True)
                 st.caption("Select an image to open the zoom and pan viewer.")
             with interpretation_tab:
-                st.info(explanation["explanation_note"])
+                st.subheader("What the heatmap measured")
+                for paragraph in explain_occlusion(explanation)["paragraphs"]:
+                    st.write(paragraph)
+                render_live_literature_context(explanation["target_class"])
         
         st.divider()
     elif active_page == "calibration":
@@ -550,6 +601,11 @@ else:
                 st.dataframe(sweep_frame[["threshold", "tp", "fp", "tn", "fn", "accuracy", "precision", "recall", "specificity", "f1", "balanced_accuracy"]], use_container_width=True, hide_index=True)
                 st.download_button("Download threshold sweep (CSV)", data=threshold_results_to_csv(calibration_sweep),
                     file_name="aurelis_threshold_sweep.csv", mime="text/csv")
+            with st.expander("Detailed calibration and threshold explanation", expanded=True):
+                for paragraph in explain_calibration(calibration_report)["paragraphs"]:
+                    st.write(paragraph)
+            for class_name in ("NORMAL", "PNEUMONIA"):
+                render_live_literature_context(class_name)
         
         
         st.divider()
@@ -593,6 +649,11 @@ else:
                         details={
                             "provenance": "Values copied from the repository's existing final_metrics.json artifact.",
                             "source_note": "This report reproduces values stored in the repository's independent benchmark artifact.",
+                            "result_explanation": [
+                                f"The stored benchmark records {benchmark.get('test_images')} test image(s) for the {benchmark.get('model', 'recorded model')}.",
+                                "The metrics in this report are read from final_metrics.json and are not recalculated from the uploaded images in the current session.",
+                                "Accuracy counts all correct predictions; sensitivity/recall measures the positive class; specificity measures the negative class. The confusion-matrix counts in the report show the underlying error types.",
+                            ],
                         },
                         records=[
                             {
@@ -630,7 +691,8 @@ else:
                             "interpretation": (
                                 "These are processing and output counts only. No ground-truth labels were supplied, "
                                 "so accuracy, sensitivity, or specificity are not calculated."
-                            )
+                            ),
+                            "result_explanation": explain_batch_results(batch_rows)["paragraphs"],
                         },
                         records=[
                             {
@@ -638,6 +700,7 @@ else:
                                 "status": row.get("status"),
                                 "prediction": row.get("prediction"),
                                 "confidence": row.get("confidence"),
+                                "class_probabilities": row.get("probabilities", {}),
                                 "error": row.get("error"),
                             }
                             for index, row in enumerate(batch_rows, start=1)
@@ -665,6 +728,7 @@ else:
                             "score_semantics": cal["score_semantics"],
                             "reliability_bins": cal["reliability_bins"],
                             "interpretation": cal["interpretation"],
+                            "result_explanation": explain_calibration(cal)["paragraphs"],
                         },
                         records=sweep,
                     )
@@ -688,6 +752,7 @@ else:
                         details={
                             "class_probabilities": xai["class_probabilities"],
                             "interpretation": xai["explanation_note"],
+                            "result_explanation": explain_occlusion(xai)["paragraphs"],
                         },
                     )
                 bundle = create_report_bundle(report)
@@ -713,3 +778,10 @@ else:
                 "Download research report (JSON)", data=report_bundle["json"],
                 file_name="aurelis_research_report.json", mime="application/json",
             )
+            generated_report = json.loads(report_bundle["json"].decode("utf-8"))
+            narrative = generated_report.get("details", {}).get("result_explanation", [])
+            with st.expander("Detailed explanation of this report", expanded=True):
+                for paragraph in explain_report_contents(generated_report):
+                    st.write(paragraph)
+                for paragraph in narrative:
+                    st.write(paragraph)

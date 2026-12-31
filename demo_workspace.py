@@ -11,6 +11,14 @@ import pandas as pd
 import streamlit as st
 from PIL import Image, UnidentifiedImageError
 
+from result_explanations import (
+    explain_batch_results,
+    explain_calibration,
+    explain_occlusion,
+    explain_probabilities,
+)
+from literature_context import render_live_literature_context
+
 DATASET_ID = "hf-vision/chest-xray-pneumonia"
 DATASET_URL = "https://huggingface.co/datasets/hf-vision/chest-xray-pneumonia"
 DATASET_API_URL = (
@@ -181,12 +189,28 @@ def _render_cases(cases: list[dict], results: dict[str, dict] | None = None) -> 
             if results and case["case_id"] in results:
                 result = results[case["case_id"]]
                 st.markdown(f"**Model output:** {result['model_output']}")
-                st.metric("Model confidence", f"{result['confidence']:.1%}")
+                st.metric("Top class score", f"{result['confidence']:.1%}")
                 st.caption(f"P(PNEUMONIA): {result['probability_pneumonia']:.1%}")
                 st.caption(
                     "Confidence is the highest class probability; P(PNEUMONIA) is the model's "
                     "specific score for the pneumonia class."
                 )
+                with st.expander("Detailed result explanation"):
+                    explanation = explain_probabilities(
+                        result["probabilities"], reported_label=result["model_output"]
+                    )
+                    st.markdown("**How the model ranked this image**")
+                    for paragraph in explanation["paragraphs"]:
+                        st.write(paragraph)
+                    match_text = (
+                        "The model's highest-scoring class matches the source dataset label."
+                        if explanation["top_class"] == case["label"]
+                        else "The model's highest-scoring class differs from the source dataset label."
+                    )
+                    st.write(
+                        f"Source label: {case['label']}. Highest-scoring model class: "
+                        f"{explanation['top_class']}. {match_text}"
+                    )
 
 
 _RESEARCH_PREVIEW_COPY = (
@@ -219,6 +243,8 @@ def _render_overview(get_model_session) -> None:
         unsafe_allow_html=True,
     )
     _render_cases(cases, _prediction_map(cases, predictions))
+    for class_name in sorted({item["predicted_class"] for item in predictions}):
+        render_live_literature_context(class_name)
     st.divider()
     st.markdown(
         '<div class="aurelis-demo-section"><small>THE SIX WORKSPACES</small>'
@@ -261,6 +287,19 @@ def _render_image_page(get_model_session) -> None:
     result_map = _prediction_map(cases, predictions)
     _render_cases(cases, result_map)
     st.subheader("Batch summary")
+    batch_rows = [
+        {
+            "status": "SUCCESS",
+            "prediction": item["model_output"],
+            "confidence": item["confidence"],
+            "probabilities": item["probabilities"],
+        }
+        for item in predictions
+    ]
+    for paragraph in explain_batch_results(batch_rows)["paragraphs"]:
+        st.write(paragraph)
+    for class_name in sorted({item["predicted_class"] for item in predictions}):
+        render_live_literature_context(class_name)
     st.dataframe(pd.DataFrame([
         {
             "Sample": item["case_id"],
@@ -311,7 +350,10 @@ def _render_explainability_page(get_model_session) -> None:
         f"{explanation['patches_evaluated']} patches evaluated · "
         f"Patch size {explanation['patch_size']} px · Stride {explanation['stride']} px."
     )
-    st.info(explanation["explanation_note"])
+    st.subheader("Detailed heatmap interpretation")
+    for paragraph in explain_occlusion(explanation)["paragraphs"]:
+        st.write(paragraph)
+    render_live_literature_context(explanation["target_class"])
 
 
 def _calibration_bundle(get_model_session):
@@ -377,6 +419,11 @@ def _render_calibration_page(get_model_session) -> None:
         f"Threshold sweep: {len(sweep)} cutoffs from 0.00 to 1.00. "
         "Each cutoff converts P(PNEUMONIA) into a class assignment for the displayed metrics."
     )
+    with st.expander("Detailed calibration and threshold explanation", expanded=True):
+        for paragraph in explain_calibration(report)["paragraphs"]:
+            st.write(paragraph)
+    for class_name in sorted({item["predicted_class"] for item in predictions}):
+        render_live_literature_context(class_name)
 
 
 def _build_report_package(get_model_session) -> dict[str, bytes]:
@@ -420,6 +467,7 @@ def _build_report_package(get_model_session) -> dict[str, bytes]:
             "sample_note": "The report summarizes 16 labelled images from the public validation split.",
             "model_scope": "AURELIS ResNet-18 ONNX; classes NORMAL and PNEUMONIA.",
             "research_context": "AURELIS research prototype; values describe this model's outputs on the listed public validation samples.",
+            "result_explanation": explain_calibration(calibration)["paragraphs"],
         },
         records=records,
     )
@@ -459,6 +507,10 @@ def _render_reports_page(get_model_session) -> None:
         "Each export includes dataset attribution, licence, model details, sample count, "
         "probability metrics and the individual sample records."
     )
+    report_data = json.loads(package["json"].decode("utf-8"))
+    with st.expander("Detailed explanation included in the report", expanded=True):
+        for paragraph in report_data.get("details", {}).get("result_explanation", []):
+            st.write(paragraph)
 
 
 def _render_vit_page(get_model_session) -> None:
@@ -474,10 +526,18 @@ def _render_vit_page(get_model_session) -> None:
     )
     st.markdown("**Reference output · deployed ResNet-18 model**")
     st.metric("ResNet-18 output", reference["model_output"])
-    st.metric("ResNet-18 confidence", f"{reference['confidence']:.1%}")
+    st.metric("ResNet-18 top class score", f"{reference['confidence']:.1%}")
+    reference_explanation = explain_probabilities(
+        reference["probabilities"], reported_label=reference["model_output"]
+    )
+    st.subheader("Detailed reference-output explanation")
+    for paragraph in reference_explanation["paragraphs"]:
+        st.write(paragraph)
+    render_live_literature_context(reference_explanation["top_class"])
     st.markdown(
         "A genuine ViT demo requires a fine-tuned ViT ONNX artifact, its paired export metadata, "
-        "verified checkpoint provenance and recorded ONNX Runtime parity checks."
+        "verified checkpoint provenance and recorded ONNX Runtime parity checks. The ResNet-18 "
+        "reference above is not presented as a ViT prediction."
     )
 
 
@@ -504,6 +564,20 @@ def _render_foundation_page() -> None:
         "pretraining, representation probes, fine-tuning and ONNX packaging. The links below "
         "open the repository's reproducible training and comparison workflows."
     )
+    with st.expander("How foundation-model results are calculated", expanded=True):
+        st.write(
+            "MAE and DINO-style training produce encoder representations. A linear probe and a "
+            "k-NN probe are then evaluated on the same held-out internal validation split. "
+            "Compatible reports are ranked by linear-probe validation balanced accuracy, with "
+            "ROC-AUC and accuracy retained as secondary fields."
+        )
+        st.write(
+            "For an actual comparison, every uploaded report must share its training-data "
+            "fingerprint, random seed, class order, training-image count and validation-image "
+            "count. The report's own measured values populate the comparison; no winner or "
+            "score is created when those report files are absent."
+        )
+    render_live_literature_context("FOUNDATION")
     st.markdown(
         "[Open MAE/DINO training workflow](https://github.com/zubair13411/AURELIS/actions/workflows/foundation-vit-variants.yml)  \n"
         "[Open foundation comparison workflow](https://github.com/zubair13411/AURELIS/actions/workflows/compare-foundation-models.yml)"

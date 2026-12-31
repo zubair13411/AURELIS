@@ -29,7 +29,12 @@ def png_bytes(size=(64, 64), color=(120, 120, 120)):
 
 def fake_predictor(_session, image):
     assert image.mode == "RGB"
-    return {"label": "NORMAL", "confidence": 0.81, "message": "Research-only output."}
+    return {
+        "label": "NORMAL",
+        "confidence": 0.81,
+        "probabilities": {"NORMAL": 0.81, "PNEUMONIA": 0.19},
+        "message": "Class scores are available.",
+    }
 
 
 def test_single_image_is_processed_and_returns_result():
@@ -38,6 +43,7 @@ def test_single_image_is_processed_and_returns_result():
     assert result[0]["status"] == "SUCCESS"
     assert result[0]["prediction"] == "NORMAL"
     assert result[0]["confidence"] == pytest.approx(0.81)
+    assert result[0]["probabilities"] == {"NORMAL": 0.81, "PNEUMONIA": 0.19}
 
 
 def test_zip_archive_processes_multiple_images_without_extracting():
@@ -104,7 +110,8 @@ def test_csv_export_includes_success_and_error_rows():
         {"source_file": "b.png", "image_file": "b.png", "status": "ERROR", "error": "corrupt image"},
     ]
     content = results_to_csv(rows).decode("utf-8-sig")
-    assert "source_file,image_file,status,prediction,confidence,message,error" in content
+    assert "source_file,image_file,status,prediction,confidence,probabilities,message,error" in content
+    assert '"NORMAL": 0.81' in content and '"PNEUMONIA": 0.19' in content
     assert "a.png,a.png,SUCCESS,NORMAL,0.810000" in content
     assert "b.png,b.png,ERROR" in content
     assert "corrupt image" in content
@@ -145,3 +152,17 @@ def test_csv_export_escapes_spreadsheet_formulas():
     assert "'=HYPERLINK" in content
     assert "'=1+1" in content
     assert "'@dangerous" in content
+
+
+
+def test_batch_inference_rejects_probability_vectors_that_do_not_sum_to_one():
+    def invalid_predictor(_session, _image):
+        return {
+            "label": "NORMAL",
+            "confidence": 0.8,
+            "probabilities": {"NORMAL": 0.8, "PNEUMONIA": 0.3},
+        }
+
+    result = run_batch_inference([Upload("sample.png", png_bytes())], object(), invalid_predictor)
+    assert result[0]["status"] == "ERROR"
+    assert "sum to 1" in result[0]["error"]

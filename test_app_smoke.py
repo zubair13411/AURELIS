@@ -109,3 +109,20 @@ def test_aurelis_header_uses_the_uploaded_brand_mark_asset():
     assert "aurelis-brand-image" in source
     assert "data:image/webp;base64," in source
     assert ".aurelis-brand-image" in styles
+
+
+
+def test_aurelis_result_explanation_helpers_are_connected_to_both_workspaces():
+    from pathlib import Path
+
+    app_source = Path("app.py").read_text(encoding="utf-8")
+    demo_source = Path("demo_workspace.py").read_text(encoding="utf-8")
+    assert "explain_batch_results" in app_source
+    assert "explain_occlusion" in app_source
+    assert "explain_calibration" in app_source
+    assert "explain_foundation_comparison" in app_source
+    assert "explain_probabilities" in demo_source
+    assert "explain_batch_results" in demo_source
+    assert "explain_occlusion" in demo_source
+    assert "explain_calibration" in demo_source
+    assert 'render_live_literature_context("FOUNDATION")' in demo_source

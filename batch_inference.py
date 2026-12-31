@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import csv
 import io
+import json
+import math
 import warnings
 import zipfile
 from pathlib import PurePosixPath
@@ -28,6 +30,7 @@ CSV_FIELDS = (
     "status",
     "prediction",
     "confidence",
+    "probabilities",
     "message",
     "error",
 )
@@ -72,6 +75,7 @@ def _row(
     status: str = "ERROR",
     prediction: str = "",
     confidence: float | None = None,
+    probabilities: Mapping[str, float] | None = None,
     message: str = "",
     error: str = "",
 ) -> dict[str, Any]:
@@ -81,6 +85,7 @@ def _row(
         "status": status,
         "prediction": prediction,
         "confidence": confidence,
+        "probabilities": dict(probabilities or {}),
         "message": message,
         "error": error,
     }
@@ -320,6 +325,19 @@ def run_batch_inference(
             prediction = dict(predictor(session, image))
             label = str(prediction.get("label", "")).strip()
             confidence = float(prediction.get("confidence"))
+            probabilities = prediction.get("probabilities") or {}
+            if not isinstance(probabilities, Mapping):
+                raise ValueError("Prediction probabilities must be a class-to-score mapping.")
+            normalized_probabilities = {}
+            for class_name, raw_score in probabilities.items():
+                score = float(raw_score)
+                if not math.isfinite(score) or not 0.0 <= score <= 1.0:
+                    raise ValueError("Every class probability must be finite and between 0 and 1.")
+                normalized_probabilities[str(class_name)] = score
+            if normalized_probabilities and not math.isclose(
+                sum(normalized_probabilities.values()), 1.0, rel_tol=0.0, abs_tol=1e-5
+            ):
+                raise ValueError("Class probabilities must sum to 1.")
             if not label:
                 raise ValueError("Prediction did not contain a label.")
             if not 0.0 <= confidence <= 1.0:
@@ -330,6 +348,7 @@ def run_batch_inference(
                 status="SUCCESS",
                 prediction=label,
                 confidence=confidence,
+                probabilities=normalized_probabilities,
                 message=str(prediction.get("message", "")),
             ))
         except Exception as exc:  # isolate failure to this image; continue the batch
@@ -361,5 +380,8 @@ def results_to_csv(results: Iterable[Mapping[str, Any]]) -> bytes:
         confidence = normalized.get("confidence")
         if confidence not in (None, ""):
             normalized["confidence"] = f"{float(confidence):.6f}"
+        normalized["probabilities"] = json.dumps(
+            normalized.get("probabilities") or {}, sort_keys=True, ensure_ascii=False
+        )
         writer.writerow({key: _spreadsheet_safe(value) for key, value in normalized.items()})
     return output.getvalue().encode("utf-8-sig")

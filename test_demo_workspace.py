@@ -40,6 +40,6 @@ def test_demo_uses_explanatory_copy_instead_of_repeated_disclaimer_blocks():
     assert "_disclaimer" not in source
     assert "AURELIS research prototype" in source
     assert "reliability diagram compares" in source
-    assert "Confidence is the highest class probability" in source
+    assert '"probabilities"' in source
     assert "not clinically validated" not in source
     assert "must not be used for diagnosis" not in source
