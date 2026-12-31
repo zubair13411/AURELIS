@@ -42,8 +42,9 @@ def get_model_session():
 
 
 
-# Each workspace is an independent page. Only the active page's controls are rendered.
-_PAGE_KEYS = {"home", "upload", "explainability", "calibration", "reports", "research"}
+
+# Home plus six separate feature routes; each route renders only its own widgets.
+_PAGE_KEYS = {"home", "upload", "explainability", "calibration", "reports", "vit", "research"}
 st.session_state.setdefault("aurelis_page", "home")
 if st.session_state.get("aurelis_page") not in _PAGE_KEYS:
     st.session_state["aurelis_page"] = "home"
@@ -68,7 +69,8 @@ else:
         "explainability": "MODEL EXPLAINABILITY",
         "calibration": "CALIBRATION LAB",
         "reports": "RESEARCH REPORTS",
-        "research": "RESEARCH TOOLS",
+        "vit": "OFFLINE VIT INFERENCE",
+        "research": "FOUNDATION RESEARCH",
     }
     st.markdown(
         '<div class="aurelis-breadcrumb">AURELIS &nbsp; / &nbsp; WORKSPACES &nbsp; / &nbsp;'
@@ -77,18 +79,18 @@ else:
         unsafe_allow_html=True,
     )
 
-    # Report generation can consume the latest completed outputs without rendering
-    # the other workspaces' uploaders or controls on this page.
+    # Reports read prior completed outputs from session state without rendering
+    # the source workspaces' controls on the Reports page.
     results = st.session_state.get("aurelis_batch_results", [])
     explanation = st.session_state.get("aurelis_occlusion_result")
     calibration_report = st.session_state.get("aurelis_calibration_report")
     calibration_sweep = st.session_state.get("aurelis_calibration_sweep")
 
     if active_page == "research":
-        render_section_anchor("aurelis-research")
-        st.subheader("Research tools")
-        st.caption("Optional research utilities and offline model experiment interfaces.")
-        with st.expander("Additional Vision Transformer research tracks — MAE and DINO-inspired"):
+render_section_anchor("aurelis-research")
+        st.subheader("Foundation model research")
+        st.caption("MAE/DINO experiment tracks and foundation-representation research.")
+        with st.expander("MAE and DINO-inspired Vision Transformer research tracks", expanded=True):
             st.markdown(
                 "- **MAE-style ViT:** masked image-patch reconstruction for self-supervised representation learning.\n"
                 "- **DINO-inspired ViT:** student/EMA-teacher cross-view self-distillation.\n"
@@ -108,7 +110,90 @@ else:
             )
         
         st.divider()
-        with st.expander("Offline ViT ONNX Research Inference"):
+        
+        st.divider()
+with st.expander("Foundation Representation Comparison", expanded=True):
+            st.caption(
+                "Compare two or more frozen-encoder probe reports. Reports must share the exact "
+                "training-dataset SHA-256 fingerprint, seed, class order, training-image count, "
+                "and validation split size. Ranking uses internal validation balanced accuracy only; "
+                "public test-split metrics are never used to select a winner."
+            )
+            foundation_report_files = st.file_uploader(
+                "Upload two or more foundation linear-probe JSON reports",
+                type=["json"],
+                accept_multiple_files=True,
+                key="aurelis_foundation_compare_reports",
+            )
+            report_signature = tuple(item.name for item in foundation_report_files)
+            if st.button(
+                "Compare Foundation Representations",
+                key="aurelis_compare_foundation",
+                help="Compare the selected existing probe reports using the current validation-only comparison logic.",
+            ):
+                if len(foundation_report_files) < 2:
+                    st.error("Upload at least two different foundation probe reports.")
+                elif any(len(item.getvalue()) > 5 * 1024 * 1024 for item in foundation_report_files):
+                    st.error("Each probe report must be 5 MB or smaller.")
+                else:
+                    try:
+                        with tempfile.TemporaryDirectory(prefix="aurelis-foundation-compare-") as temporary_directory:
+                            work_dir = Path(temporary_directory)
+                            report_paths = []
+                            for index, item in enumerate(foundation_report_files, start=1):
+                                report_path = work_dir / f"probe-report-{index}.json"
+                                report_path.write_bytes(item.getvalue())
+                                report_paths.append(report_path)
+                            from compare_foundation_reports import compare_foundation_reports
+        
+                            comparison = compare_foundation_reports(report_paths)
+                        st.session_state["aurelis_foundation_comparison"] = comparison
+                        st.session_state["aurelis_foundation_comparison_signature"] = report_signature
+                    except Exception as error:
+                        st.session_state.pop("aurelis_foundation_comparison", None)
+                        st.session_state.pop("aurelis_foundation_comparison_signature", None)
+                        st.error("Foundation reports could not be compared.")
+                        st.error(f"{type(error).__name__}: {error}")
+        
+            if (
+                st.session_state.get("aurelis_foundation_comparison")
+                and st.session_state.get("aurelis_foundation_comparison_signature") == report_signature
+            ):
+                comparison = st.session_state["aurelis_foundation_comparison"]
+                display_rows = [
+                    {
+                        "Rank": row["validation_rank"],
+                        "Foundation method": row["foundation_method"],
+                        "Validation balanced accuracy": row["linear_validation_balanced_accuracy"],
+                        "Validation ROC-AUC": row["linear_validation_roc_auc"],
+                        "k-NN validation balanced accuracy": row["knn_validation_balanced_accuracy"],
+                        "Training embedding effective rank": row["training_embedding_effective_rank"],
+                    }
+                    for row in comparison["results"]
+                ]
+                st.dataframe(pd.DataFrame(display_rows), use_container_width=True, hide_index=True)
+                st.caption(
+                    "Ranking metric: internal validation balanced accuracy. "
+                    "Test-split metrics used for selection: No."
+                )
+                st.download_button(
+                    "Download validation-only comparison (JSON)",
+                    data=json.dumps(comparison, indent=2, ensure_ascii=False),
+                    file_name="aurelis_foundation_validation_comparison.json",
+                    mime="application/json",
+                )
+                st.warning(
+                    "Exploratory research comparison only. The public test split was previously inspected; "
+                    "these results do not establish external-hospital generalization or clinical validity."
+                )
+
+    elif active_page == "upload":
+        
+    elif active_page == "vit":
+        render_section_anchor("aurelis-vit")
+        st.subheader("Offline ViT ONNX Research Inference")
+        st.caption("Run a verified, research-only Vision Transformer ONNX model using its matching export metadata.")
+with st.expander("Model inputs and inference", expanded=True):
             st.caption(
                 "Use a fine-tuned ViT ONNX model and its matching export metadata from a validated "
                 "experiment package. The model hash, foundation provenance, research-only flags, "
@@ -196,83 +281,9 @@ else:
                 st.caption("Verified ONNX SHA-256: " + vit_result["onnx_sha256"])
         
         st.divider()
-        with st.expander("Foundation Representation Comparison"):
-            st.caption(
-                "Compare two or more frozen-encoder probe reports. Reports must share the exact "
-                "training-dataset SHA-256 fingerprint, seed, class order, training-image count, "
-                "and validation split size. Ranking uses internal validation balanced accuracy only; "
-                "public test-split metrics are never used to select a winner."
-            )
-            foundation_report_files = st.file_uploader(
-                "Upload two or more foundation linear-probe JSON reports",
-                type=["json"],
-                accept_multiple_files=True,
-                key="aurelis_foundation_compare_reports",
-            )
-            report_signature = tuple(item.name for item in foundation_report_files)
-            if st.button(
-                "Compare Foundation Representations",
-                key="aurelis_compare_foundation",
-                help="Compare the selected existing probe reports using the current validation-only comparison logic.",
-            ):
-                if len(foundation_report_files) < 2:
-                    st.error("Upload at least two different foundation probe reports.")
-                elif any(len(item.getvalue()) > 5 * 1024 * 1024 for item in foundation_report_files):
-                    st.error("Each probe report must be 5 MB or smaller.")
-                else:
-                    try:
-                        with tempfile.TemporaryDirectory(prefix="aurelis-foundation-compare-") as temporary_directory:
-                            work_dir = Path(temporary_directory)
-                            report_paths = []
-                            for index, item in enumerate(foundation_report_files, start=1):
-                                report_path = work_dir / f"probe-report-{index}.json"
-                                report_path.write_bytes(item.getvalue())
-                                report_paths.append(report_path)
-                            from compare_foundation_reports import compare_foundation_reports
         
-                            comparison = compare_foundation_reports(report_paths)
-                        st.session_state["aurelis_foundation_comparison"] = comparison
-                        st.session_state["aurelis_foundation_comparison_signature"] = report_signature
-                    except Exception as error:
-                        st.session_state.pop("aurelis_foundation_comparison", None)
-                        st.session_state.pop("aurelis_foundation_comparison_signature", None)
-                        st.error("Foundation reports could not be compared.")
-                        st.error(f"{type(error).__name__}: {error}")
-        
-            if (
-                st.session_state.get("aurelis_foundation_comparison")
-                and st.session_state.get("aurelis_foundation_comparison_signature") == report_signature
-            ):
-                comparison = st.session_state["aurelis_foundation_comparison"]
-                display_rows = [
-                    {
-                        "Rank": row["validation_rank"],
-                        "Foundation method": row["foundation_method"],
-                        "Validation balanced accuracy": row["linear_validation_balanced_accuracy"],
-                        "Validation ROC-AUC": row["linear_validation_roc_auc"],
-                        "k-NN validation balanced accuracy": row["knn_validation_balanced_accuracy"],
-                        "Training embedding effective rank": row["training_embedding_effective_rank"],
-                    }
-                    for row in comparison["results"]
-                ]
-                st.dataframe(pd.DataFrame(display_rows), use_container_width=True, hide_index=True)
-                st.caption(
-                    "Ranking metric: internal validation balanced accuracy. "
-                    "Test-split metrics used for selection: No."
-                )
-                st.download_button(
-                    "Download validation-only comparison (JSON)",
-                    data=json.dumps(comparison, indent=2, ensure_ascii=False),
-                    file_name="aurelis_foundation_validation_comparison.json",
-                    mime="application/json",
-                )
-                st.warning(
-                    "Exploratory research comparison only. The public test split was previously inspected; "
-                    "these results do not establish external-hospital generalization or clinical validity."
-                )
-
     elif active_page == "upload":
-        render_section_anchor("aurelis-upload")
+render_section_anchor("aurelis-upload")
         st.subheader("Image analysis workspace")
         st.caption("Prepare an image batch, review the experimental output, and export your research records.")
         render_workflow_stepper()
@@ -344,7 +355,8 @@ else:
         st.divider()
 
     elif active_page == "explainability":
-        render_section_anchor("aurelis-explainability")
+    elif active_page == "explainability":
+render_section_anchor("aurelis-explainability")
         st.subheader("Experimental Explainable AI")
         st.caption("Occlusion sensitivity: image patches are replaced with the image-channel mean, and changes in the selected model score are visualized. This is not a clinical finding.")
         explain_file = st.file_uploader("Upload one image for an occlusion sensitivity map",
@@ -410,7 +422,8 @@ else:
         st.divider()
 
     elif active_page == "calibration":
-        render_section_anchor("aurelis-calibration")
+    elif active_page == "calibration":
+render_section_anchor("aurelis-calibration")
         st.subheader("Experimental Model Calibration & Threshold Explorer")
         st.caption("Upload labelled predictions containing the true label and the model's P(PNEUMONIA) score. This tool calculates research calibration and threshold metrics from those supplied rows only.")
         calibration_signature = None
@@ -501,7 +514,8 @@ else:
         st.divider()
 
     elif active_page == "reports":
-        render_section_anchor("aurelis-reports")
+    elif active_page == "reports":
+render_section_anchor("aurelis-reports")
         st.subheader("Automated Research Report Generator")
         st.caption(
             "Create PDF, CSV, and JSON exports from an existing benchmark artifact or results generated in this session. "
@@ -660,4 +674,3 @@ else:
                 "Download research report (JSON)", data=report_bundle["json"],
                 file_name="aurelis_research_report.json", mime="application/json",
             )
-
