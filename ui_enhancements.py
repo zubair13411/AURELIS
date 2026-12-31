@@ -336,6 +336,207 @@ img[role="button"]:focus-visible,#aurelis-command-panel button:focus-visible,#au
 @media(max-width:640px){.aurelis-why-strip{grid-template-columns:1fr;gap:.4rem}.aurelis-landing-intro{grid-template-columns:1fr;gap:.7rem}.aurelis-landing-intro h2{font-size:2.65rem!important}.aurelis-landing-meta{gap:.65rem 1rem}.aurelis-feature-grid{grid-template-columns:1fr}.aurelis-feature-card{min-height:140px}.aurelis-section-heading{display:block}.aurelis-section-heading p{margin-top:.45rem}.aurelis-how-grid{grid-template-columns:1fr 1fr;gap:.45rem}.aurelis-landing-bottom{grid-template-columns:1fr}.aurelis-landing-foot{display:block}.aurelis-landing-foot span{display:block;margin-top:.25rem}.aurelis-workspace-brand small{font-size:.5rem}}
 @media(prefers-reduced-motion:reduce){.aurelis-feature-card{animation:none!important;transition:none!important}.aurelis-feature-card:hover{transform:none}}
 
+
+/* AURELIS / full-viewport editorial layout */
+.main,
+[data-testid="stMain"],
+[data-testid="stAppViewContainer"] {
+  width:100%!important;
+  max-width:none!important;
+}
+.main .block-container,
+[data-testid="stMainBlockContainer"],
+[data-testid="stAppViewBlockContainer"] {
+  width:100%!important;
+  max-width:none!important;
+  box-sizing:border-box!important;
+  margin:0 auto!important;
+  padding:.62rem clamp(1rem,2.1vw,2.3rem) 4rem!important;
+}
+[data-testid="stHeader"] {
+  height:1.8rem!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+[data-testid="stToolbar"] {top:.2rem!important;right:.9rem!important}
+.main .block-container > div[data-testid="stVerticalBlock"] {gap:.72rem!important}
+html {scroll-padding-top:88px}
+.main .block-container h1 {
+  font-family:"Cormorant Garamond",Georgia,serif!important;
+  font-size:clamp(3.2rem,5vw,4.8rem)!important;
+  font-weight:600!important;
+  line-height:.88!important;
+  letter-spacing:-.045em!important;
+  margin:.3rem 0 .2rem!important;
+}
+.aurelis-overline {
+  display:flex;align-items:center;gap:.7rem;
+  color:var(--au-accent-strong);
+  font:600 .66rem/1.4 "DM Sans",sans-serif;
+  letter-spacing:.18em;text-transform:uppercase;
+}
+.aurelis-overline:before {content:"";width:30px;height:1px;background:#a39169}
+.aurelis-workspace-brand {
+  display:flex;align-items:center;gap:.85rem;
+  margin:0 0 .65rem;padding:.38rem 0 .85rem;
+  border-bottom:1px solid var(--au-line);
+}
+.aurelis-brand-mark {
+  width:42px;height:42px;border-radius:50%;
+  border:1px solid rgba(130,117,82,.35);
+  background:radial-gradient(circle at 35% 28%,#fbf8ef,#e6e1d2 75%);
+  color:#536755;box-shadow:inset 0 0 0 3px rgba(255,255,255,.42),0 4px 12px rgba(65,65,48,.07);
+  font:600 1.45rem/1 "Cormorant Garamond",serif;
+}
+.aurelis-workspace-brand strong {font-size:.82rem;letter-spacing:.19em}
+.aurelis-workspace-brand small {letter-spacing:.15em}
+
+/* The workspace return control has its own high-contrast, intentional treatment. */
+.st-key-aurelis_back_to_overview button {
+  width:100%!important;min-height:46px!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  border:1px solid rgba(65,85,67,.45)!important;border-radius:6px!important;
+  background:linear-gradient(135deg,#657a65,#465d4d)!important;
+  color:#fffdf6!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 7px 18px rgba(58,75,58,.13)!important;
+  font:600 .76rem/1.2 "DM Sans",sans-serif!important;
+  letter-spacing:.045em!important;
+  transition:transform .22s ease,box-shadow .22s ease,filter .22s ease!important;
+}
+.st-key-aurelis_back_to_overview button * {color:#fffdf6!important}
+.st-key-aurelis_back_to_overview button:hover {
+  transform:translateY(-2px)!important;
+  filter:brightness(1.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 12px 24px rgba(58,75,58,.2)!important;
+}
+.st-key-aurelis_enter_workspace {display:flex!important;justify-content:center!important}
+.st-key-aurelis_enter_workspace button {
+  width:min(100%,350px)!important;min-height:54px!important;
+  border-radius:6px!important;
+  box-shadow:0 10px 24px rgba(65,85,67,.17),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  letter-spacing:.08em!important;
+}
+.stButton button,.stDownloadButton button,[data-testid="stPopover"] button {
+  min-height:42px;
+  border:1px solid rgba(110,113,91,.27)!important;
+  border-radius:6px!important;
+  background:linear-gradient(145deg,var(--au-surface-2),var(--au-surface))!important;
+  color:var(--au-ink)!important;
+  font:600 .76rem/1.25 "DM Sans",sans-serif!important;
+  letter-spacing:.025em;
+  box-shadow:0 3px 10px rgba(71,65,47,.045);
+  transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease,filter .2s ease!important;
+}
+.stButton button p,.stDownloadButton button p {color:inherit!important}
+.stButton button:hover,.stDownloadButton button:hover {
+  transform:translateY(-2px);
+  border-color:rgba(110,125,91,.55)!important;
+  box-shadow:0 10px 22px rgba(57,68,51,.12)!important;
+}
+.stButton button[kind="primary"] {
+  background:linear-gradient(120deg,#657b64,#435b4b)!important;
+  border-color:#536b55!important;color:#fffdf7!important;
+}
+.stButton button[kind="primary"] * {color:#fffdf7!important}
+.stButton button[kind="primary"]:hover {filter:brightness(1.08)}
+.stButton button:focus-visible,.stDownloadButton button:focus-visible,
+.aurelis-topnav a:focus-visible,.aurelis-topnav button:focus-visible {
+  outline:3px solid #9e956f!important;outline-offset:3px!important;
+}
+
+/* Numbered editorial navigation with clear active, hover and keyboard states. */
+.aurelis-topnav {
+  position:sticky;top:.45rem;z-index:99;
+  counter-reset:aurelis-nav;
+  display:flex;align-items:center;gap:.28rem;
+  margin:.45rem 0 1.1rem;padding:.48rem;
+  border:1px solid rgba(113,113,88,.23)!important;
+  border-radius:8px!important;
+  background:rgba(250,247,238,.94)!important;
+  backdrop-filter:blur(18px);
+  box-shadow:0 9px 25px rgba(62,61,45,.075);
+}
+.aurelis-topnav a {
+  position:relative;display:inline-flex;align-items:center;gap:.42rem;
+  padding:.66rem .78rem!important;border:1px solid transparent!important;
+  border-radius:5px!important;color:var(--au-ink)!important;
+  font-size:.73rem!important;font-weight:650!important;letter-spacing:.025em;
+  transition:transform .2s ease,background .2s ease,border-color .2s ease!important;
+}
+.aurelis-topnav a:before {
+  counter-increment:aurelis-nav;content:counter(aurelis-nav,decimal-leading-zero);
+  color:#9a8965;font:600 .58rem/1 "DM Sans",sans-serif;letter-spacing:.04em;
+}
+.aurelis-topnav a:after {
+  position:absolute;left:.78rem;right:.78rem;bottom:.25rem;
+  width:auto!important;height:1px!important;
+  background:linear-gradient(90deg,#8c967e,#b19b70)!important;
+  transform:scaleX(0);transform-origin:left;transition:transform .22s ease;
+}
+.aurelis-topnav a:hover,.aurelis-topnav a[aria-current="location"] {
+  color:#435a49!important;background:rgba(139,151,124,.13)!important;
+  border-color:rgba(106,126,99,.22)!important;transform:translateY(-1px);
+}
+.aurelis-topnav a:hover:after,.aurelis-topnav a[aria-current="location"]:after {transform:scaleX(1)}
+.aurelis-topnav .aurelis-command-trigger {
+  margin-left:auto!important;padding:.68rem .92rem!important;
+  border:1px solid rgba(72,94,75,.35)!important;border-radius:5px!important;
+  background:linear-gradient(135deg,#657a65,#465d4d)!important;
+  color:#fffdf6!important;font-size:.7rem!important;letter-spacing:.04em;
+}
+.aurelis-topnav .aurelis-command-trigger:hover {transform:translateY(-2px);box-shadow:0 8px 18px rgba(58,75,58,.18)}
+.aurelis-topnav .aurelis-command-trigger:before {content:none}
+
+/* Feature cards feel like research catalogue plates, not generic dashboard tiles. */
+.aurelis-feature-card {
+  border-radius:5px;
+  background:linear-gradient(145deg,rgba(255,253,247,.94),rgba(235,231,218,.78));
+  box-shadow:0 8px 24px rgba(72,65,48,.045),inset 0 1px 0 rgba(255,255,255,.82);
+  transition:transform .32s cubic-bezier(.2,.7,.2,1),box-shadow .32s ease,border-color .32s ease;
+}
+.aurelis-feature-card:before {
+  content:"";position:absolute;top:0;left:0;right:0;height:2px;
+  background:linear-gradient(90deg,#657b64,#b49c70,transparent 85%);
+  transform:scaleX(.14);transform-origin:left;transition:transform .32s ease;
+}
+.aurelis-feature-card:hover {
+  transform:translateY(-5px)!important;
+  border-color:rgba(101,123,100,.42);
+  box-shadow:0 18px 34px rgba(72,65,48,.105),inset 0 1px 0 rgba(255,255,255,.9);
+}
+.aurelis-feature-card:hover:before {transform:scaleX(1)}
+.aurelis-feature-symbol {transition:transform .3s ease,background .3s ease,color .3s ease}
+.aurelis-feature-card:hover .aurelis-feature-symbol {
+  transform:rotate(-9deg) scale(1.08);background:rgba(139,151,124,.13);color:#435a49;
+}
+.aurelis-section-heading {margin-top:2rem}
+.aurelis-landing-meta {gap:clamp(.7rem,1.8vw,1.6rem)}
+.aurelis-how-step {transition:transform .22s ease,border-color .22s ease,background .22s ease}
+.aurelis-how-step:hover {transform:translateY(-2px);border-color:#9b9474;background:rgba(250,247,239,.82)}
+@media(max-width:950px) {
+  .main .block-container,[data-testid="stMainBlockContainer"],[data-testid="stAppViewBlockContainer"] {
+    padding-left:1.2rem!important;padding-right:1.2rem!important;
+  }
+  .aurelis-topnav {top:.35rem}
+}
+@media(max-width:640px) {
+  .main .block-container,[data-testid="stMainBlockContainer"],[data-testid="stAppViewBlockContainer"] {
+    padding:.5rem .72rem 3rem!important;
+  }
+  .aurelis-workspace-brand {gap:.55rem;padding-bottom:.65rem}
+  .aurelis-brand-mark {width:36px;height:36px}
+  .aurelis-topnav {gap:.12rem;padding:.35rem;border-radius:6px!important}
+  .aurelis-topnav a {gap:.25rem;padding:.58rem .56rem!important;font-size:.68rem!important}
+  .aurelis-topnav a:before {font-size:.52rem}
+  .aurelis-topnav .aurelis-command-trigger {padding:.58rem .68rem!important;font-size:.65rem!important}
+  .st-key-aurelis_back_to_overview button {min-height:42px!important}
+}
+@media(prefers-reduced-motion:reduce) {
+  .stButton button,.stDownloadButton button,.aurelis-topnav a,
+  .aurelis-feature-card,.aurelis-feature-symbol,.aurelis-how-step {
+    transition:none!important;animation:none!important;transform:none!important;
+  }
+}
 </style>
 """
 
