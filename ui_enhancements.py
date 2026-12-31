@@ -22,7 +22,9 @@ def render_ui_foundation() -> None:
     theme = st.session_state.get("aurelis_theme", "light")
     st.markdown(_BASE_CSS, unsafe_allow_html=True)
     st.markdown(_theme_css(theme), unsafe_allow_html=True)
-    # Keep workspace-only floating controls out of the initial overview screen.
+    # Brand rotation is lightweight and remains available on the landing page too.
+    st.components.v1.html(_BRAND_SCROLL_SCRIPT, height=0, width=0, scrolling=False)
+    # Keep the larger workspace-only floating controls out of the initial overview screen.
     if st.session_state.get("aurelis_view", "overview") == "workspace":
         st.components.v1.html(_INTERACTION_SCRIPT, height=0, width=0, scrolling=False)
 
@@ -600,6 +602,52 @@ div[class*="st-key-aurelis_nav_"] button {
 """
 
 
+_BRAND_SCROLL_SCRIPT = r"""
+<!doctype html><html><head><style>html,body{margin:0;padding:0;overflow:hidden}</style></head><body>
+<script>
+(function () {
+  var doc;
+  try { doc = window.parent.document; } catch (e) { return; }
+  if (!doc || !doc.body || doc.body.dataset.aurelisBrandScroll) return;
+
+  var view = doc.defaultView;
+  var lastScrollTop = view.scrollY || doc.documentElement.scrollTop || 0;
+  var stopTimer = null;
+  var reducedMotion = view.matchMedia &&
+    view.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function setBrandSpin(active) {
+    doc.querySelectorAll(".aurelis-brand-mark").forEach(function (mark) {
+      mark.classList.toggle("is-scrolling-up", Boolean(active) && !reducedMotion);
+    });
+  }
+
+  doc.addEventListener("scroll", function () {
+    var currentScrollTop = view.scrollY || doc.documentElement.scrollTop || 0;
+    var delta = currentScrollTop - lastScrollTop;
+    if (Math.abs(delta) <= 0.75) return;
+
+    lastScrollTop = currentScrollTop;
+    var movingUp = delta < 0;
+    if (stopTimer !== null) {
+      view.clearTimeout(stopTimer);
+      stopTimer = null;
+    }
+    setBrandSpin(movingUp);
+    if (movingUp && !reducedMotion) {
+      stopTimer = view.setTimeout(function () {
+        setBrandSpin(false);
+        stopTimer = null;
+      }, 420);
+    }
+  }, { passive: true });
+
+  doc.body.dataset.aurelisBrandScroll = "1";
+})();
+</script></body></html>
+"""
+
+
 _INTERACTION_SCRIPT = r"""
 <!doctype html><html><head><style>html,body{margin:0;padding:0;overflow:hidden}</style></head><body>
 <script>
@@ -804,15 +852,6 @@ _INTERACTION_SCRIPT = r"""
 
     var progress = doc.getElementById("aurelis-scroll-progress");
     var topButton = doc.getElementById("aurelis-backtop");
-    var lastScrollTop = doc.defaultView.scrollY || doc.documentElement.scrollTop || 0;
-    var scrollStopTimer = null;
-    var reducedMotion = doc.defaultView.matchMedia &&
-      doc.defaultView.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function setBrandSpin(active) {
-      doc.querySelectorAll(".aurelis-brand-mark").forEach(function(mark) {
-        mark.classList.toggle("is-scrolling-up", Boolean(active) && !reducedMotion);
-      });
-    }
     function updateScroll() {
       var root = doc.documentElement;
       var max = root.scrollHeight - root.clientHeight;
@@ -820,23 +859,6 @@ _INTERACTION_SCRIPT = r"""
       var current = max > 0 ? (scrollTop / max) * 100 : 0;
       progress.style.width = current + "%";
       topButton.classList.toggle("is-visible", scrollTop > 480);
-
-      var delta = scrollTop - lastScrollTop;
-      if (Math.abs(delta) > 0.75) {
-        var movingUp = delta < 0;
-        if (scrollStopTimer !== null) {
-          doc.defaultView.clearTimeout(scrollStopTimer);
-          scrollStopTimer = null;
-        }
-        setBrandSpin(movingUp);
-        if (movingUp && !reducedMotion) {
-          scrollStopTimer = doc.defaultView.setTimeout(function() {
-            setBrandSpin(false);
-            scrollStopTimer = null;
-          }, 420);
-        }
-        lastScrollTop = scrollTop;
-      }
     }
     if (!doc.body.dataset.aurelisScroll) {
       doc.addEventListener("scroll",updateScroll,{passive:true});

@@ -81,11 +81,18 @@ def test_aurelis_has_home_and_six_isolated_feature_pages():
 
 
 def test_aurelis_brand_mark_rotates_only_during_upward_scroll():
-    from ui_enhancements import _BASE_CSS, _INTERACTION_SCRIPT
+    import inspect
+
+    from ui_enhancements import (
+        _BASE_CSS,
+        _BRAND_SCROLL_SCRIPT,
+        render_ui_foundation,
+    )
 
     assert ".aurelis-brand-mark.is-scrolling-up" in _BASE_CSS
     assert "@keyframes aurelis-brand-rotation" in _BASE_CSS
     assert "prefers-reduced-motion" in _BASE_CSS
-    assert "var movingUp = delta < 0;" in _INTERACTION_SCRIPT
-    assert "setBrandSpin(movingUp);" in _INTERACTION_SCRIPT
-    assert "420" in _INTERACTION_SCRIPT
+    assert "var movingUp = delta < 0;" in _BRAND_SCROLL_SCRIPT
+    assert "aurelisBrandScroll" in _BRAND_SCROLL_SCRIPT
+    assert "420" in _BRAND_SCROLL_SCRIPT
+    assert "_BRAND_SCROLL_SCRIPT" in inspect.getsource(render_ui_foundation)
