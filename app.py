@@ -15,6 +15,7 @@ from explainability import compute_occlusion_explanation
 from inference import load_session
 from reports import build_research_report, create_report_bundle
 from upload_state import safe_upload_suffix, uploaded_files_signature
+from demo_workspace import render_demo_workspace
 from ui_enhancements import (
     render_breadcrumb,
     render_header,
@@ -50,15 +51,56 @@ if st.session_state.get("aurelis_page") not in _PAGE_KEYS:
     st.session_state["aurelis_page"] = "home"
 active_page = st.session_state["aurelis_page"]
 
+st.session_state.setdefault("aurelis_mode", "workspace")
 render_ui_foundation()
+
+# Demo is isolated and read-only: normal upload widgets are not rendered in this mode.
+if st.session_state.get("aurelis_mode") == "demo":
+    render_demo_workspace(get_model_session)
+    st.stop()
+
 render_sidebar_navigation()
 st.markdown(
-    '<div class="aurelis-workspace-brand">'
-    '<span class="aurelis-brand-mark">A</span>'
-    '<span><strong>AURELIS</strong><small>MEDICAL IMAGING RESEARCH WORKSPACE</small></span>'
-    '</div>',
+    """
+    <style>
+    .st-key-aurelis_demo_open button {
+      background:linear-gradient(135deg,#a94c40,#7f302b)!important;
+      color:#fff!important;
+      border:1px solid #bd7566!important;
+      border-radius:3px!important;
+      box-shadow:0 7px 18px rgba(111,49,42,.15)!important;
+      font-weight:700!important;
+      letter-spacing:.13em!important;
+      transition:transform .22s ease,box-shadow .22s ease,filter .22s ease!important;
+    }
+    .st-key-aurelis_demo_open button:hover {
+      transform:translateY(-2px);
+      box-shadow:0 12px 22px rgba(111,49,42,.22)!important;
+      filter:brightness(1.08);
+    }
+    .st-key-aurelis_demo_open button:focus-visible {
+      outline:3px solid #c88a75!important;
+      outline-offset:3px!important;
+    }
+    @media(prefers-reduced-motion:reduce){.st-key-aurelis_demo_open button{transition:none!important}}
+    </style>
+    """,
     unsafe_allow_html=True,
 )
+brand_column, demo_column = st.columns([8, 1.25])
+with brand_column:
+    st.markdown(
+        '<div class="aurelis-workspace-brand">'
+        '<span class="aurelis-brand-mark">A</span>'
+        '<span><strong>AURELIS</strong><small>MEDICAL IMAGING RESEARCH WORKSPACE</small></span>'
+        '</div>',
+        unsafe_allow_html=True,
+    )
+with demo_column:
+    if st.button("DEMO", key="aurelis_demo_open", use_container_width=True):
+        st.session_state["aurelis_mode"] = "demo"
+        st.session_state["aurelis_demo_page"] = "overview"
+        st.rerun()
 render_top_navigation()
 
 if active_page == "home":

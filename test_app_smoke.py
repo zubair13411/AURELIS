@@ -16,6 +16,7 @@ def test_aurelis_has_home_and_six_isolated_feature_pages():
     assert not app.exception
     assert app.title[0].value == "AURELIS"
     assert app.session_state["aurelis_page"] == "home"
+    assert "aurelis_demo_open" in {button.key for button in app.button}
     assert len(app.get("file_uploader")) == 0
 
     nav_keys = {
