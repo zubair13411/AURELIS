@@ -508,7 +508,8 @@ _THREE_HERO = r'''
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{color-scheme:light}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Inter,"Segoe UI",sans-serif}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+:root{color-scheme:light dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:"Space Grotesk",Inter,"Segoe UI",sans-serif}
 .hero-frame{position:relative;width:100%;height:548px;overflow:hidden;border:1px solid rgba(35,42,47,.13);border-radius:28px;background:linear-gradient(112deg,#f7f8f8 0%,#eef0f1 51%,#e6e9eb 100%);isolation:isolate;box-shadow:0 28px 80px rgba(22,28,33,.09)}
 .hero-frame:before{content:"";position:absolute;inset:0;z-index:0;background:radial-gradient(circle at 76% 42%,rgba(255,255,255,.95),transparent 34%),linear-gradient(90deg,rgba(255,255,255,.5),transparent 68%);pointer-events:none}
 .hero-grid{position:absolute;inset:0;z-index:0;opacity:.22;background-image:linear-gradient(rgba(60,68,74,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(60,68,74,.1) 1px,transparent 1px);background-size:44px 44px;mask-image:linear-gradient(90deg,black,transparent 90%)}
@@ -529,6 +530,18 @@ _THREE_HERO = r'''
 .hero-foot{position:absolute;z-index:5;right:3.2%;bottom:5%;color:#7b858c;font:600 9px/1.5 "IBM Plex Mono",monospace;letter-spacing:.14em;text-align:right;pointer-events:none}
 .hero-cursor{position:absolute;z-index:1;inset:0;pointer-events:none;background:radial-gradient(260px circle at var(--mx,76%) var(--my,42%),rgba(255,255,255,.75),transparent 75%)}
 .hero-fallback{position:absolute;right:8%;top:15%;width:35%;height:70%;border:14px solid #aab2b8;border-radius:48%;box-shadow:inset 0 0 0 9px #e3e7e9,0 25px 50px rgba(31,39,45,.16);opacity:.35}
+
+.hero-frame.is-dark{border-color:rgba(225,232,236,.14);background:linear-gradient(112deg,#111619 0%,#1c2328 54%,#242c32 100%)}
+.hero-frame.is-dark:before{background:radial-gradient(circle at 76% 42%,rgba(139,151,159,.2),transparent 37%),linear-gradient(90deg,rgba(12,16,19,.55),transparent 68%)}
+.hero-frame.is-dark .hero-grid{opacity:.16;background-image:linear-gradient(rgba(220,228,232,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(220,228,232,.16) 1px,transparent 1px)}
+.hero-frame.is-dark .hero-title{color:#f2f4f5}
+.hero-frame.is-dark .hero-title span{color:#929da5}
+.hero-frame.is-dark .hero-kicker,.hero-frame.is-dark .hero-lead,.hero-frame.is-dark .hero-hint{color:#b4bec4}
+.hero-frame.is-dark .hero-wordmark{color:rgba(235,240,243,.055)}
+.hero-frame.is-dark .hero-index,.hero-frame.is-dark .hero-foot{color:#a0abb2}
+.hero-frame.is-dark .hero-index strong{color:#eef1f3}
+.hero-frame.is-dark .hero-cta{border-color:#e2e7ea;background:#e2e7ea;color:#151b1f}
+.hero-frame.is-dark .hero-cta:hover{background:#fff}
 .hero-fallback:after{content:"";position:absolute;left:45%;top:75%;width:150%;height:16px;border-radius:8px;background:#aab2b8;transform:rotate(-8deg)}
 @media(max-width:760px){.hero-frame{height:570px;border-radius:18px}.hero-copy{left:6%;top:10%;width:82%}.hero-kicker{margin-bottom:18px;font-size:9px}.hero-title{font-size:clamp(3.1rem,14vw,5.8rem);max-width:7ch}.hero-lead{font-size:12px;max-width:270px;margin-top:17px}.hero-actions{margin-top:17px}.hero-index{top:auto;bottom:15%;right:5%;font-size:8px}.hero-foot{display:none}.hero-wordmark{left:4%;bottom:5%;font-size:clamp(4.2rem,17vw,7rem)}#hero-canvas{opacity:.9}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
@@ -547,6 +560,8 @@ import * as THREE from "three";
 import {RGBELoader} from "three/addons/loaders/RGBELoader.js";
 import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 const frame=document.getElementById("aurelis-hero"),canvas=document.getElementById("hero-canvas"),fallback=document.getElementById("hero-fallback");
+try{const app=window.parent.document.querySelector(".stApp");const bg=app?window.parent.getComputedStyle(app).getPropertyValue("--au-bg").trim():"";if(bg==="#111315")frame.classList.add("is-dark");}catch(e){}
+
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));let renderer,scene,camera,animationId,resizeObserver;
 try{
 renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
